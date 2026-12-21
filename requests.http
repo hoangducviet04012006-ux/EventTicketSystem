@@ -1,0 +1,78 @@
+@baseUrl = http://localhost:5258
+@userId = sinhvien-01
+
+### 1. Xem danh sách tất cả sự kiện và số vé còn lại
+GET {{baseUrl}}/events
+Accept: application/json
+
+### 2a. Xem chi tiết sự kiện số 1
+GET {{baseUrl}}/events/1
+Accept: application/json
+
+### 2b. Xem chi tiết sự kiện không tồn tại (404 Not Found)
+GET {{baseUrl}}/events/999
+Accept: application/json
+
+### 3. Đặt vé thành công (Sự kiện 1 mặc định có 10 vé, đặt 2 vé -> 202 Accepted)
+# @name createSuccessBooking
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "eventId": 1,
+  "userId": "{{userId}}",
+  "quantity": 2
+}
+
+### 4a. Tra cứu trạng thái đơn đặt vé vừa tạo (kỳ vọng: Confirmed)
+GET {{baseUrl}}/bookings/{{createSuccessBooking.response.body.$.bookingId}}
+Accept: application/json
+
+### 4b. Đặt vé vượt quá số lượng còn lại (Sự kiện 2 mặc định có 5 vé, đặt 99 vé -> Worker cập nhật Rejected)
+# @name createOverLimitBooking
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "eventId": 2,
+  "userId": "{{userId}}",
+  "quantity": 99
+}
+
+### 4c. Tra cứu trạng thái đơn vượt giới hạn (kỳ vọng: Rejected - "Không đủ số lượng vé")
+GET {{baseUrl}}/bookings/{{createOverLimitBooking.response.body.$.bookingId}}
+Accept: application/json
+
+### 4d. Đặt vé cho sự kiện đã hết vé (Sự kiện 3 mặc định AvailableTickets = 0 -> Worker cập nhật Rejected)
+# @name createSoldOutBooking
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "eventId": 3,
+  "userId": "{{userId}}",
+  "quantity": 1
+}
+
+### 4e. Tra cứu trạng thái đơn sự kiện hết vé (kỳ vọng: Rejected)
+GET {{baseUrl}}/bookings/{{createSoldOutBooking.response.body.$.bookingId}}
+Accept: application/json
+
+### 4f. Kiểm tra validation đầu vào (Quantity <= 0 -> 400 Bad Request)
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "eventId": 1,
+  "userId": "{{userId}}",
+  "quantity": 0
+}
+
+### 5. Tra cứu lịch sử đặt vé của user
+GET {{baseUrl}}/users/{{userId}}/bookings
+Accept: application/json
+
+### 6. Kiểm tra lại số vé còn lại của các sự kiện sau khi đặt
+GET {{baseUrl}}/events
+Accept: application/json
+
