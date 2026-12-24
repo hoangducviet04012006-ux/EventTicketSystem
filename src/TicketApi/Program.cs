@@ -67,8 +67,8 @@ app.UseSwaggerUI(options =>
     options.SwaggerEndpoint("/swagger/v1/swagger.json", "Event Ticket System API v1");
 });
 
-app.MapGet("/", () => Results.Redirect("/swagger"))
-    .ExcludeFromDescription();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.MapGet("/events", async (TicketDbContext db, CancellationToken ct) =>
 {

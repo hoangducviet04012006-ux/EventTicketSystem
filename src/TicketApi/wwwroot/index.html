@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Đặt Vé Sự Kiện Phân Tán — Đề Tài 03</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-indigo-600 text-white font-bold text-lg shadow-sm">T</span>
+          <div>
+            <h1 class="text-xl font-bold text-slate-900 leading-tight">Hệ Thống Đặt Vé Sự Kiện Phân Tán</h1>
+            <p class="text-xs text-slate-500">Đề tài 03 • Minimal API + PostgreSQL 16 + RabbitMQ + BookingWorker</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/swagger" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          Swagger UI
+        </a>
+        <a href="http://localhost:15672" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 transition">
+          RabbitMQ UI (15672)
+        </a>
+        <button id="refreshAllBtn" type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">
+          <span id="refreshSpinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>Làm mới dữ liệu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Khu vực 1: Danh sách sự kiện -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">1. Danh sách sự kiện</h2>
+          <p class="text-sm text-slate-500">Dữ liệu thời gian thực từ <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs">GET /events</code></p>
+        </div>
+        <span id="eventsCountBadge" class="inline-flex items-center self-start sm:self-auto px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+          Đang tải...
+        </span>
+      </div>
+
+      <div id="eventsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="col-span-full py-10 text-center text-sm text-slate-400">Đang tải danh sách sự kiện...</div>
+      </div>
+    </section>
+
+    <!-- Khu vực 2 & Nhật ký thao tác -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Form đặt vé -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">2. Đặt vé sự kiện (Bất đồng bộ qua RabbitMQ)</h2>
+          <p class="text-sm text-slate-500">Gửi <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs">POST /bookings</code>, nhận <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs">202 Accepted</code> và tự động polling trạng thái xử lý.</p>
+        </div>
+
+        <form id="bookingForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="userIdInput" class="block text-sm font-medium text-slate-700 mb-1">User ID</label>
+              <input id="userIdInput" type="text" value="user01" required placeholder="Nhập mã người dùng (vd: user01)"
+                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="quantityInput" class="block text-sm font-medium text-slate-700 mb-1">Số lượng vé</label>
+              <input id="quantityInput" type="number" min="1" value="1" required
+                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="eventSelect" class="block text-sm font-medium text-slate-700 mb-1">Chọn sự kiện</label>
+            <select id="eventSelect" required
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+              <option value="">-- Đang tải danh sách sự kiện --</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="submitBookingBtn" type="submit"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white shadow-sm transition cursor-pointer">
+              <span id="submitSpinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span>Đặt vé</span>
+            </button>
+            <span class="text-xs text-slate-500">Mẹo demo: Tắt <code class="bg-slate-100 px-1 rounded">BookingWorker</code> để xem đơn giữ ở trạng thái Pending trong hàng đợi.</span>
+          </div>
+        </form>
+
+        <!-- Kết quả đặt vé & Polling status -->
+        <div id="bookingResultBox" class="hidden rounded-xl border p-4 space-y-2.5 transition">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-semibold text-slate-900">Trạng thái đơn vừa gửi</div>
+            <span id="bookingResultBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold">Pending</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600">
+            <div><span class="font-medium text-slate-700">Booking ID:</span> <code id="bookingResultId" class="bg-slate-100 px-1.5 py-0.5 rounded select-all"></code></div>
+            <div><span class="font-medium text-slate-700">Polling:</span> <span id="bookingPollingInfo">Đang chờ...</span></div>
+          </div>
+          <p id="bookingResultMessage" class="text-sm text-slate-700"></p>
+          <div id="recheckContainer" class="hidden pt-1">
+            <button id="recheckBookingBtn" type="button"
+                    class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 underline cursor-pointer">
+              Kiểm tra lại trạng thái đơn này ngay
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Nhật ký thao tác gần nhất -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Nhật ký thao tác</h2>
+            <p class="text-sm text-slate-500">Theo dõi từng bước gọi API &amp; polling Worker</p>
+          </div>
+          <button id="clearLogsBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Xóa log</button>
+        </div>
+
+        <div id="activityStatusBar" class="mb-3 px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium text-slate-700">
+          Hệ thống sẵn sàng.
+        </div>
+
+        <ul id="activityLogs" class="flex-1 max-h-72 overflow-y-auto space-y-2 text-xs font-mono bg-slate-900 text-slate-200 rounded-xl p-3.5">
+          <li class="text-slate-400">Chưa có thao tác nào.</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- Khu vực 3: Tra cứu lịch sử đặt vé theo User -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">3. Tra cứu lịch sử đặt vé theo User</h2>
+          <p class="text-sm text-slate-500">Dữ liệu từ <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs">GET /users/{userId}/bookings</code></p>
+        </div>
+        <form id="lookupForm" class="flex items-center gap-2 w-full md:w-auto">
+          <input id="lookupUserIdInput" type="text" value="user01" required placeholder="Nhập User ID cần tra cứu"
+                 class="flex-1 md:w-64 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          <button type="submit"
+                  class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer">
+            Tra cứu
+          </button>
+        </form>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <tr>
+              <th class="px-4 py-3">Mã đơn</th>
+              <th class="px-4 py-3">Tên sự kiện</th>
+              <th class="px-4 py-3 text-center">Số lượng</th>
+              <th class="px-4 py-3">Trạng thái</th>
+              <th class="px-4 py-3">Ghi chú</th>
+              <th class="px-4 py-3">Thời gian cập nhật</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsTableBody" class="divide-y divide-slate-100 bg-white">
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-slate-400">Đang tải lịch sử đặt vé...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      events: [],
+      selectedEventId: null,
+      activePollTimer: null,
+      activeBookingId: null,
+      hasLogs: false
+    };
+
+    const el = {
+      eventsContainer: document.getElementById('eventsContainer'),
+      eventsCountBadge: document.getElementById('eventsCountBadge'),
+      eventSelect: document.getElementById('eventSelect'),
+      userIdInput: document.getElementById('userIdInput'),
+      quantityInput: document.getElementById('quantityInput'),
+      bookingForm: document.getElementById('bookingForm'),
+      submitBookingBtn: document.getElementById('submitBookingBtn'),
+      submitSpinner: document.getElementById('submitSpinner'),
+      bookingResultBox: document.getElementById('bookingResultBox'),
+      bookingResultBadge: document.getElementById('bookingResultBadge'),
+      bookingResultId: document.getElementById('bookingResultId'),
+      bookingPollingInfo: document.getElementById('bookingPollingInfo'),
+      bookingResultMessage: document.getElementById('bookingResultMessage'),
+      recheckContainer: document.getElementById('recheckContainer'),
+      recheckBookingBtn: document.getElementById('recheckBookingBtn'),
+      lookupForm: document.getElementById('lookupForm'),
+      lookupUserIdInput: document.getElementById('lookupUserIdInput'),
+      bookingsTableBody: document.getElementById('bookingsTableBody'),
+      refreshAllBtn: document.getElementById('refreshAllBtn'),
+      refreshSpinner: document.getElementById('refreshSpinner'),
+      activityStatusBar: document.getElementById('activityStatusBar'),
+      activityLogs: document.getElementById('activityLogs'),
+      clearLogsBtn: document.getElementById('clearLogsBtn')
+    };
+
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDateTime(isoString) {
+      if (!isoString) return '—';
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return escapeHtml(isoString);
+      return date.toLocaleString('vi-VN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function getStatusBadgeMeta(status) {
+      switch (status) {
+        case 'Confirmed':
+          return {
+            text: 'Confirmed',
+            badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+            boxClass: 'bg-emerald-50 border-emerald-200'
+          };
+        case 'Rejected':
+          return {
+            text: 'Rejected',
+            badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200',
+            boxClass: 'bg-rose-50 border-rose-200'
+          };
+        default:
+          return {
+            text: 'Pending',
+            badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200',
+            boxClass: 'bg-amber-50 border-amber-200'
+          };
+      }
+    }
+
+    function addLog(message, level = 'info') {
+      const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+      const colorClass = level === 'success'
+        ? 'text-emerald-400'
+        : level === 'error'
+          ? 'text-rose-400'
+          : level === 'warn'
+            ? 'text-amber-300'
+            : 'text-sky-300';
+
+      el.activityStatusBar.textContent = `[${now}] ${message}`;
+
+      if (!state.hasLogs) {
+        el.activityLogs.innerHTML = '';
+        state.hasLogs = true;
+      }
+
+      const li = document.createElement('li');
+      li.className = 'leading-relaxed';
+      li.innerHTML = `<span class="text-slate-500">[${escapeHtml(now)}]</span> <span class="${colorClass}">${escapeHtml(message)}</span>`;
+      el.activityLogs.prepend(li);
+    }
+
+    function selectEventForBooking(eventId) {
+      state.selectedEventId = Number(eventId);
+      el.eventSelect.value = String(eventId);
+      renderEvents(state.events);
+      const selected = state.events.find(e => e.id === state.selectedEventId);
+      if (selected) {
+        addLog(`Đã chọn sự kiện #${selected.id}: "${selected.name}" (còn ${selected.availableTickets} vé).`);
+      }
+      el.quantityInput.focus();
+    }
+
+    function renderEvents(events) {
+      el.eventsCountBadge.textContent = `${events.length} sự kiện`;
+
+      if (!events.length) {
+        el.eventsContainer.innerHTML = '<div class="col-span-full py-10 text-center text-sm text-slate-400">Chưa có sự kiện nào.</div>';
+        el.eventSelect.innerHTML = '<option value="">-- Không có sự kiện --</option>';
+        return;
+      }
+
+      const previousSelectValue = el.eventSelect.value || (state.selectedEventId ? String(state.selectedEventId) : '');
+
+      el.eventsContainer.innerHTML = events.map(ev => {
+        const isSoldOut = ev.availableTickets <= 0;
+        const total = Math.max(ev.totalTickets, 1);
+        const remainPercent = Math.max(0, Math.min(100, Math.round((ev.availableTickets / total) * 100)));
+        const isSelected = Number(state.selectedEventId) === ev.id;
+        const statusBadge = isSoldOut
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200">Hết vé</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">Còn vé</span>';
+        const barColor = isSoldOut ? 'bg-rose-500' : remainPercent <= 30 ? 'bg-amber-500' : 'bg-emerald-500';
+        const cardRing = isSelected ? 'border-indigo-500 ring-2 ring-indigo-100' : 'border-slate-200';
+
+        return `
+          <article class="rounded-xl border ${cardRing} p-4 flex flex-col justify-between gap-4 bg-white hover:shadow-md transition">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">ID #${ev.id}</span>
+                ${statusBadge}
+              </div>
+              <h3 class="font-bold text-slate-900 leading-snug">${escapeHtml(ev.name)}</h3>
+              <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(ev.description)}</p>
+              <div class="text-xs text-slate-600 space-y-1 pt-1">
+                <div><span class="font-medium text-slate-700">Địa điểm:</span> ${escapeHtml(ev.venue)}</div>
+                <div><span class="font-medium text-slate-700">Thời gian:</span> ${formatDateTime(ev.eventDate)}</div>
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="text-slate-600">Vé còn lại</span>
+                  <span class="font-bold ${isSoldOut ? 'text-rose-600' : 'text-slate-900'}">${ev.availableTickets} / ${ev.totalTickets}</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div class="h-full ${barColor} transition-all duration-300" style="width: ${remainPercent}%"></div>
+                </div>
+              </div>
+
+              <button type="button" data-select-event="${ev.id}"
+                      class="w-full py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-indigo-50 text-slate-800 hover:text-indigo-700'}">
+                ${isSelected ? 'Đang chọn đặt vé' : 'Chọn đặt vé'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      el.eventSelect.innerHTML = events.map(ev => {
+        const label = `#${ev.id} — ${ev.name} (còn ${ev.availableTickets}/${ev.totalTickets} vé)`;
+        return `<option value="${ev.id}">${escapeHtml(label)}</option>`;
+      }).join('');
+
+      if (previousSelectValue && events.some(e => String(e.id) === previousSelectValue)) {
+        el.eventSelect.value = previousSelectValue;
+        state.selectedEventId = Number(previousSelectValue);
+      } else {
+        el.eventSelect.value = String(events[0].id);
+        state.selectedEventId = events[0].id;
+      }
+
+      document.querySelectorAll('[data-select-event]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectEventForBooking(btn.getAttribute('data-select-event'));
+        });
+      });
+    }
+
+    async function loadEvents() {
+      try {
+        const res = await fetch('/events');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        state.events = Array.isArray(data) ? data : [];
+        renderEvents(state.events);
+      } catch (err) {
+        addLog(`Lỗi tải danh sách sự kiện: ${err.message}`, 'error');
+        el.eventsContainer.innerHTML = '<div class="col-span-full py-8 text-center text-sm text-rose-600">Không thể tải danh sách sự kiện. Kiểm tra TicketApi đang chạy.</div>';
+      }
+    }
+
+    async function loadUserBookings(userId) {
+      const targetUserId = (userId || '').trim();
+      if (!targetUserId) {
+        el.bookingsTableBody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Vui lòng nhập User ID để tra cứu.</td></tr>';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/users/${encodeURIComponent(targetUserId)}/bookings`);
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${res.status}`);
+        }
+        const bookings = await res.json();
+
+        if (!bookings.length) {
+          el.bookingsTableBody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Chưa có đơn đặt vé nào cho người dùng <strong>${escapeHtml(targetUserId)}</strong>.</td></tr>`;
+          return;
+        }
+
+        el.bookingsTableBody.innerHTML = bookings.map(b => {
+          const meta = getStatusBadgeMeta(b.status);
+          const shortId = `${String(b.bookingId).slice(0, 8)}...`;
+          const timeText = formatDateTime(b.updatedAt || b.createdAt);
+
+          return `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="px-4 py-3 font-mono text-xs text-slate-700">
+                <span title="${escapeHtml(b.bookingId)}" class="px-2 py-1 rounded bg-slate-100 cursor-help">${escapeHtml(shortId)}</span>
+              </td>
+              <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(b.eventName || ('Sự kiện #' + b.eventId))}</td>
+              <td class="px-4 py-3 text-center font-semibold text-slate-700">${b.quantity}</td>
+              <td class="px-4 py-3">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${meta.badgeClass}">${escapeHtml(meta.text)}</span>
+              </td>
+              <td class="px-4 py-3 text-slate-600">${escapeHtml(b.note || '—')}</td>
+              <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${timeText}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        addLog(`Lỗi tra cứu lịch sử user "${targetUserId}": ${err.message}`, 'error');
+        el.bookingsTableBody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-rose-600">Không thể tải lịch sử: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function updateBookingResultBox({ bookingId, status, message, pollingText, showRecheck = false }) {
+      const meta = getStatusBadgeMeta(status);
+      el.bookingResultBox.className = `rounded-xl border p-4 space-y-2.5 transition ${meta.boxClass}`;
+      el.bookingResultBadge.className = `inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${meta.badgeClass}`;
+      el.bookingResultBadge.textContent = meta.text;
+      el.bookingResultId.textContent = bookingId;
+      el.bookingPollingInfo.textContent = pollingText;
+      el.bookingResultMessage.textContent = message || '';
+      el.recheckContainer.classList.toggle('hidden', !showRecheck);
+      el.bookingResultBox.classList.remove('hidden');
+    }
+
+    function stopPolling() {
+      if (state.activePollTimer) {
+        clearTimeout(state.activePollTimer);
+        state.activePollTimer = null;
+      }
+    }
+
+    async function checkBookingOnce(bookingId) {
+      const res = await fetch(`/bookings/${encodeURIComponent(bookingId)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function startPollingBooking(bookingId, userId) {
+      stopPolling();
+      state.activeBookingId = bookingId;
+      const maxAttempts = 15;
+      let attempt = 0;
+
+      const poll = async () => {
+        attempt += 1;
+        try {
+          const booking = await checkBookingOnce(bookingId);
+          if (booking.status !== 'Pending') {
+            const level = booking.status === 'Confirmed' ? 'success' : 'warn';
+            addLog(`Đơn ${bookingId.slice(0, 8)}... đã hoàn tất: ${booking.status} (${booking.note || 'không có ghi chú'}).`, level);
+            updateBookingResultBox({
+              bookingId,
+              status: booking.status,
+              message: booking.note || `Đơn đã được cập nhật sang ${booking.status}.`,
+              pollingText: `Hoàn tất sau ${attempt} lần kiểm tra`,
+              showRecheck: false
+            });
+            await Promise.all([
+              loadEvents(),
+              loadUserBookings(el.lookupUserIdInput.value || userId)
+            ]);
+            return;
+          }
+
+          if (attempt >= maxAttempts) {
+            addLog(`Hết ${maxAttempts} giây polling: Đơn ${bookingId.slice(0, 8)}... vẫn đang Pending (có thể BookingWorker đang tắt).`, 'warn');
+            updateBookingResultBox({
+              bookingId,
+              status: 'Pending',
+              message: 'Đơn vẫn đang chờ trong hàng đợi RabbitMQ. Hãy kiểm tra RabbitMQ UI hoặc bật BookingWorker rồi bấm Kiểm tra lại.',
+              pollingText: `Tạm dừng sau ${maxAttempts}/${maxAttempts} lần (vẫn Pending)`,
+              showRecheck: true
+            });
+            await loadUserBookings(el.lookupUserIdInput.value || userId);
+            return;
+          }
+
+          updateBookingResultBox({
+            bookingId,
+            status: 'Pending',
+            message: booking.note || 'Đang chờ BookingWorker xử lý từ RabbitMQ...',
+            pollingText: `Đang kiểm tra (${attempt}/${maxAttempts})...`,
+            showRecheck: false
+          });
+          state.activePollTimer = setTimeout(poll, 1000);
+        } catch (err) {
+          addLog(`Lỗi khi polling đơn ${bookingId.slice(0, 8)}...: ${err.message}`, 'error');
+          updateBookingResultBox({
+            bookingId,
+            status: 'Pending',
+            message: `Không thể kiểm tra trạng thái: ${err.message}`,
+            pollingText: 'Lỗi polling',
+            showRecheck: true
+          });
+        }
+      };
+
+      state.activePollTimer = setTimeout(poll, 1000);
+    }
+
+    el.eventSelect.addEventListener('change', () => {
+      state.selectedEventId = Number(el.eventSelect.value);
+      renderEvents(state.events);
+    });
+
+    el.bookingForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      stopPolling();
+
+      const eventId = Number(el.eventSelect.value);
+      const userId = el.userIdInput.value.trim();
+      const quantity = Number(el.quantityInput.value);
+
+      if (!eventId || !userId || quantity <= 0) {
+        addLog('Vui lòng nhập đầy đủ Event, User ID và Số lượng > 0.', 'warn');
+        return;
+      }
+
+      el.submitBookingBtn.disabled = true;
+      el.submitSpinner.classList.remove('hidden');
+      addLog(`Gửi POST /bookings (EventId=${eventId}, UserId="${userId}", Quantity=${quantity})...`);
+
+      try {
+        const res = await fetch('/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ eventId, userId, quantity })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const errMsg = data.message || data.detail || data.title || `HTTP ${res.status}`;
+          throw new Error(errMsg);
+        }
+
+        addLog(`Nhận 202 Accepted: BookingId=${data.bookingId}, Status=${data.status}. Bắt đầu polling mỗi 1 giây...`, 'info');
+        updateBookingResultBox({
+          bookingId: data.bookingId,
+          status: data.status || 'Pending',
+          message: data.message || 'Yêu cầu đặt vé đã được tiếp nhận.',
+          pollingText: 'Đang chờ kiểm tra (0/15)...',
+          showRecheck: false
+        });
+
+        el.lookupUserIdInput.value = userId;
+        await loadUserBookings(userId);
+        startPollingBooking(data.bookingId, userId);
+      } catch (err) {
+        addLog(`Đặt vé thất bại: ${err.message}`, 'error');
+        alert(`Không thể gửi yêu cầu đặt vé: ${err.message}`);
+      } finally {
+        el.submitBookingBtn.disabled = false;
+        el.submitSpinner.classList.add('hidden');
+      }
+    });
+
+    el.recheckBookingBtn.addEventListener('click', async () => {
+      if (!state.activeBookingId) return;
+      addLog(`Kiểm tra thủ công GET /bookings/${state.activeBookingId}...`);
+      try {
+        const booking = await checkBookingOnce(state.activeBookingId);
+        const level = booking.status === 'Confirmed' ? 'success' : booking.status === 'Rejected' ? 'warn' : 'info';
+        addLog(`Trạng thái hiện tại của đơn ${state.activeBookingId.slice(0, 8)}...: ${booking.status}.`, level);
+        updateBookingResultBox({
+          bookingId: state.activeBookingId,
+          status: booking.status,
+          message: booking.note || `Trạng thái hiện tại: ${booking.status}`,
+          pollingText: booking.status === 'Pending' ? 'Vẫn đang Pending trong hàng đợi' : 'Đã xử lý xong',
+          showRecheck: booking.status === 'Pending'
+        });
+        await Promise.all([
+          loadEvents(),
+          loadUserBookings(el.lookupUserIdInput.value)
+        ]);
+      } catch (err) {
+        addLog(`Lỗi kiểm tra đơn: ${err.message}`, 'error');
+      }
+    });
+
+    el.lookupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const targetUser = el.lookupUserIdInput.value.trim();
+      addLog(`Tra cứu lịch sử đặt vé của User "${targetUser}"...`);
+      await loadUserBookings(targetUser);
+    });
+
+    el.refreshAllBtn.addEventListener('click', async () => {
+      el.refreshSpinner.classList.remove('hidden');
+      addLog('Đang làm mới toàn bộ dữ liệu sự kiện và lịch sử đặt vé...');
+      await Promise.all([
+        loadEvents(),
+        loadUserBookings(el.lookupUserIdInput.value)
+      ]);
+      if (state.activeBookingId) {
+        try {
+          const booking = await checkBookingOnce(state.activeBookingId);
+          updateBookingResultBox({
+            bookingId: state.activeBookingId,
+            status: booking.status,
+            message: booking.note || `Trạng thái hiện tại: ${booking.status}`,
+            pollingText: booking.status === 'Pending' ? 'Vẫn đang Pending' : 'Đã xử lý xong',
+            showRecheck: booking.status === 'Pending'
+          });
+        } catch {
+          // Ignore manual recheck error on global refresh
+        }
+      }
+      el.refreshSpinner.classList.add('hidden');
+      addLog('Làm mới dữ liệu hoàn tất.', 'success');
+    });
+
+    el.clearLogsBtn.addEventListener('click', () => {
+      state.hasLogs = false;
+      el.activityLogs.innerHTML = '<li class="text-slate-400">Đã xóa nhật ký.</li>';
+      el.activityStatusBar.textContent = 'Hệ thống sẵn sàng.';
+    });
+
+    // Khởi tạo dữ liệu ban đầu
+    (async () => {
+      addLog('Khởi tạo giao diện Web Client...');
+      await Promise.all([
+        loadEvents(),
+        loadUserBookings(el.lookupUserIdInput.value)
+      ]);
+      addLog('Đã tải xong dữ liệu ban đầu.', 'success');
+    })();
+  </script>
+</body>
+</html>
+
