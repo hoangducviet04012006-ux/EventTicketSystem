@@ -1,6 +1,10 @@
 @baseUrl = http://localhost:5258
 @userId = sinhvien-01
 
+### 0. Kiểm tra sức khỏe hệ thống (PostgreSQL + RabbitMQ)
+GET {{baseUrl}}/health
+Accept: application/json
+
 ### 1. Xem danh sách tất cả sự kiện và số vé còn lại
 GET {{baseUrl}}/events
 Accept: application/json
@@ -13,10 +17,33 @@ Accept: application/json
 GET {{baseUrl}}/events/999
 Accept: application/json
 
-### 3. Đặt vé thành công (Sự kiện 1 mặc định có 10 vé, đặt 2 vé -> 202 Accepted)
+### 2c. Tạo sự kiện mới (201 Created)
+# @name createEvent
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{
+  "name": "Cloud Native & RabbitMQ Meetup 2026",
+  "description": "Demo tạo sự kiện từ Admin API",
+  "location": "TP. Hồ Chí Minh",
+  "eventDate": "2026-12-30T19:00:00Z",
+  "totalTickets": 15
+}
+
+### 2d. Cộng thêm 5 vé cho sự kiện vừa tạo (PUT /events/{id})
+PUT {{baseUrl}}/events/{{createEvent.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "addTickets": 5
+}
+
+### 3. Đặt vé thành công kèm Idempotency-Key & X-Correlation-Id (202 Accepted)
 # @name createSuccessBooking
 POST {{baseUrl}}/bookings
 Content-Type: application/json
+Idempotency-Key: demo-idemp-key-001
+X-Correlation-Id: demo-corr-001
 
 {
   "eventId": 1,
@@ -24,11 +51,27 @@ Content-Type: application/json
   "quantity": 2
 }
 
-### 4a. Tra cứu trạng thái đơn đặt vé vừa tạo (kỳ vọng: Confirmed)
+### 3b. Gửi trùng lại cùng Idempotency-Key (trả lại đúng BookingId cũ, không trừ vé lần 2)
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Idempotency-Key: demo-idemp-key-001
+X-Correlation-Id: demo-corr-002
+
+{
+  "eventId": 1,
+  "userId": "{{userId}}",
+  "quantity": 2
+}
+
+### 4a. Tra cứu trạng thái đơn đặt vé vừa tạo (kỳ vọng: Confirmed + ProcessedByWorker)
 GET {{baseUrl}}/bookings/{{createSuccessBooking.response.body.$.bookingId}}
 Accept: application/json
 
-### 4b. Đặt vé vượt quá số lượng còn lại (Sự kiện 2 mặc định có 5 vé, đặt 99 vé -> Worker cập nhật Rejected)
+### 4b. Lấy toàn bộ đơn đặt vé cho Admin (hỗ trợ lọc ?status=Pending|Confirmed|Rejected)
+GET {{baseUrl}}/bookings?status=Confirmed
+Accept: application/json
+
+### 4c. Đặt vé vượt quá số lượng còn lại (Sự kiện 2 mặc định có 5 vé, đặt 99 vé -> Rejected)
 # @name createOverLimitBooking
 POST {{baseUrl}}/bookings
 Content-Type: application/json
@@ -39,11 +82,11 @@ Content-Type: application/json
   "quantity": 99
 }
 
-### 4c. Tra cứu trạng thái đơn vượt giới hạn (kỳ vọng: Rejected - "Không đủ số lượng vé")
+### 4d. Tra cứu trạng thái đơn vượt giới hạn (kỳ vọng: Rejected - "Không đủ số lượng vé")
 GET {{baseUrl}}/bookings/{{createOverLimitBooking.response.body.$.bookingId}}
 Accept: application/json
 
-### 4d. Đặt vé cho sự kiện đã hết vé (Sự kiện 3 mặc định AvailableTickets = 0 -> Worker cập nhật Rejected)
+### 4e. Đặt vé cho sự kiện đã hết vé (Sự kiện 3 mặc định AvailableTickets = 0 -> Rejected)
 # @name createSoldOutBooking
 POST {{baseUrl}}/bookings
 Content-Type: application/json
@@ -53,10 +96,6 @@ Content-Type: application/json
   "userId": "{{userId}}",
   "quantity": 1
 }
-
-### 4e. Tra cứu trạng thái đơn sự kiện hết vé (kỳ vọng: Rejected)
-GET {{baseUrl}}/bookings/{{createSoldOutBooking.response.body.$.bookingId}}
-Accept: application/json
 
 ### 4f. Kiểm tra validation đầu vào (Quantity <= 0 -> 400 Bad Request)
 POST {{baseUrl}}/bookings
@@ -75,4 +114,3 @@ Accept: application/json
 ### 6. Kiểm tra lại số vé còn lại của các sự kiện sau khi đặt
 GET {{baseUrl}}/events
 Accept: application/json
-

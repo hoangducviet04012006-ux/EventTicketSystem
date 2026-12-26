@@ -19,13 +19,20 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/4] Dang cho PostgreSQL va RabbitMQ san sang (5 giay)...
+echo [2/4] Dang build solution va cho PostgreSQL / RabbitMQ san sang...
+dotnet build EventTicketSystem.sln
+if errorlevel 1 (
+    echo.
+    echo [LOI] Build solution that bai!
+    pause
+    exit /b 1
+)
 timeout /t 5 /nobreak > nul
 
 echo.
-echo [3/4] Dang mo cua so TicketApi va BookingWorker...
-start "TicketApi (Port 5258)" cmd /k "set ASPNETCORE_ENVIRONMENT=Development&& set ASPNETCORE_URLS=http://localhost:5258&& dotnet run --project src/TicketApi --no-launch-profile"
-start "BookingWorker" cmd /k "dotnet run --project src/BookingWorker"
+echo [3/4] Dang mo cua so TicketApi (Port 5258) va BookingWorker...
+start "TicketApi (Port 5258)" cmd /k "set ASPNETCORE_ENVIRONMENT=Development&& set ASPNETCORE_URLS=http://localhost:5258&& dotnet run --project src/TicketApi --no-build --no-launch-profile"
+start "BookingWorker (Worker-Main)" cmd /k "set Worker__InstanceName=Worker-Main&& dotnet run --project src/BookingWorker --no-build"
 
 echo.
 echo [4/4] Dang cho API khoi dong (5 giay) va mo trinh duyet...
@@ -34,8 +41,11 @@ start "" "http://localhost:5258"
 
 echo.
 echo Da khoi dong xong!
-echo - Web Client:  http://localhost:5258
-echo - Swagger UI:  http://localhost:5258/swagger
-echo - RabbitMQ UI: http://localhost:15672 (guest / guest)
+echo - Web Client (Customer): http://localhost:5258
+echo - Admin Portal (SaaS)  : http://localhost:5258/admin.html
+echo - Swagger UI           : http://localhost:5258/swagger
+echo - RabbitMQ UI          : http://localhost:15672 (guest / guest)
+echo - Health Check         : http://localhost:5258/health
 echo.
-
+echo Goi y: Chay run-multi-worker.bat neu muon demo 2 Worker song song (Competing Consumers).
+echo.
