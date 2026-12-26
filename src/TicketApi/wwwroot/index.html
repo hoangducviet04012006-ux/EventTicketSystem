@@ -3,645 +3,1556 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Đặt Vé Sự Kiện Phân Tán — Đề Tài 03</title>
+  <title>TicketFlow — Nền tảng đặt vé sự kiện phân tán</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printableTicket, #printableTicket * {
+        visibility: visible !important;
+      }
+      #printableTicket {
+        position: fixed !important;
+        left: 50% !important;
+        top: 24px !important;
+        transform: translateX(-50%) !important;
+        width: 420px !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
-  <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-indigo-600 text-white font-bold text-lg shadow-sm">T</span>
+<body class="bg-slate-50 text-slate-900 font-sans min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <!-- Sticky Navbar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-6 shrink-0">
+        <a href="/" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-emerald-500 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+            </svg>
+          </div>
           <div>
-            <h1 class="text-xl font-bold text-slate-900 leading-tight">Hệ Thống Đặt Vé Sự Kiện Phân Tán</h1>
-            <p class="text-xs text-slate-500">Đề tài 03 • Minimal API + PostgreSQL 16 + RabbitMQ + BookingWorker</p>
+            <span class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-700 to-violet-700 bg-clip-text text-transparent">TicketFlow</span>
+            <span class="hidden sm:block text-[11px] font-medium text-slate-500 -mt-1">Distributed Ticketing</span>
+          </div>
+        </a>
+
+        <!-- Desktop Tabs -->
+        <nav class="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <button type="button" data-nav-tab="discover"
+                  class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-sm">
+            Khám phá sự kiện
+          </button>
+          <button type="button" data-nav-tab="my-tickets"
+                  class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            <span>Vé của tôi</span>
+            <span id="navTicketCount" class="px-1.5 py-0.5 text-[11px] rounded-full bg-indigo-100 text-indigo-700 font-bold">0</span>
+          </button>
+          <a href="/admin.html"
+             class="px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-indigo-700 hover:bg-white/70 transition flex items-center gap-1.5">
+            <span>Admin Portal</span>
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Quick Search -->
+      <div class="hidden md:flex flex-1 max-w-sm relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input id="searchInput" type="text" placeholder="Tìm sự kiện, địa điểm..."
+               class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition" />
+        <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer" title="Xóa tìm kiếm">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Health Status Pill -->
+        <div class="relative">
+          <button id="healthPillBtn" type="button"
+                  class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer"
+                  title="Trạng thái PostgreSQL & RabbitMQ">
+            <span id="healthDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="healthLabel" class="hidden sm:inline">Đang kiểm tra...</span>
+          </button>
+          <div id="healthPopover" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 z-40 text-xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900">Sức khỏe hệ thống</span>
+              <button id="recheckHealthBtn" type="button" class="text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer">Kiểm tra lại</button>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-slate-50">
+                <span class="text-slate-600">PostgreSQL 16</span>
+                <span id="healthDbText" class="font-semibold">—</span>
+              </div>
+              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-slate-50">
+                <span class="text-slate-600">RabbitMQ Broker</span>
+                <span id="healthMqText" class="font-semibold">—</span>
+              </div>
+            </div>
+            <div id="healthQueueMeta" class="text-[11px] text-slate-500"></div>
           </div>
         </div>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <a href="/swagger" target="_blank" rel="noopener noreferrer"
-           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-          Swagger UI
-        </a>
-        <a href="http://localhost:15672" target="_blank" rel="noopener noreferrer"
-           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 transition">
-          RabbitMQ UI (15672)
-        </a>
-        <button id="refreshAllBtn" type="button"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">
-          <span id="refreshSpinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-          <span>Làm mới dữ liệu</span>
+
+        <!-- Tools Quick Menu -->
+        <div class="relative">
+          <button id="toolsMenuBtn" type="button"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer">
+            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="hidden sm:inline">Công cụ</span>
+          </button>
+          <div id="toolsDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-40 text-sm">
+            <a href="/swagger" target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-between px-4 py-2 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
+              <span>Swagger API Docs</span>
+              <span class="text-[11px] text-slate-400">/swagger</span>
+            </a>
+            <a href="http://localhost:15672" target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-between px-4 py-2 text-slate-700 hover:bg-orange-50 hover:text-orange-700 transition">
+              <span>RabbitMQ Management</span>
+              <span class="text-[11px] text-slate-400">:15672</span>
+            </a>
+            <div class="my-1 border-t border-slate-100"></div>
+            <a href="/admin.html"
+               class="flex items-center justify-between px-4 py-2 font-semibold text-indigo-700 hover:bg-indigo-50 transition">
+              <span>Mở Admin Portal</span>
+              <span class="text-[11px] text-indigo-400">/admin.html</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- User Switcher Pill -->
+        <button id="openUserModalBtn" type="button"
+                class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+          <span id="userAvatarInitial" class="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-emerald-400 flex items-center justify-center text-[11px] font-bold uppercase">U</span>
+          <span id="currentUserDisplay" class="max-w-[90px] truncate">user01</span>
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
         </button>
       </div>
     </div>
+
+    <!-- Mobile Tabs & Search -->
+    <div class="lg:hidden border-t border-slate-100 px-4 py-2 flex flex-col sm:flex-row gap-2 bg-white">
+      <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <button type="button" data-nav-tab="discover"
+                class="nav-tab-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-sm">
+          Khám phá sự kiện
+        </button>
+        <button type="button" data-nav-tab="my-tickets"
+                class="nav-tab-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600">
+          Vé của tôi
+        </button>
+        <a href="/admin.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700">Admin</a>
+      </div>
+      <input id="mobileSearchInput" type="text" placeholder="Tìm sự kiện, địa điểm..."
+             class="md:hidden w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+    </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-    <!-- Khu vực 1: Danh sách sự kiện -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900">1. Danh sách sự kiện</h2>
-          <p class="text-sm text-slate-500">Dữ liệu thời gian thực từ <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs">GET /events</code></p>
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 pb-24">
+    <!-- Hero Banner -->
+    <section id="discoverSection" class="space-y-6">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-900 text-white p-6 sm:p-10 shadow-xl">
+        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-500/25 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 left-1/3 w-72 h-72 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span>Event-Driven Architecture • .NET 10 + RabbitMQ + PostgreSQL 16</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              Đặt vé sự kiện tức thì,<br class="hidden sm:inline" />
+              <span class="bg-gradient-to-r from-indigo-300 via-violet-200 to-emerald-300 bg-clip-text text-transparent">
+                an toàn tuyệt đối khi cao tải
+              </span>
+            </h1>
+            <p class="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+              Mỗi yêu cầu đặt vé được tiếp nhận bất đồng bộ qua RabbitMQ với khóa <code class="px-1.5 py-0.5 rounded bg-white/10 text-indigo-200 text-xs">Idempotency-Key</code>, truy vết <code class="px-1.5 py-0.5 rounded bg-white/10 text-indigo-200 text-xs">X-Correlation-Id</code> và trừ vé nguyên tử trên PostgreSQL chống overbooking.
+            </p>
+          </div>
+
+          <!-- 3 Live Stats -->
+          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+            <div class="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md p-4 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-indigo-200">Sự kiện đang mở</p>
+                <p id="heroOpenEvents" class="text-2xl font-extrabold mt-0.5">—</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-indigo-500/30 flex items-center justify-center text-indigo-200">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md p-4 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-emerald-200">Tổng vé còn lại</p>
+                <p id="heroTotalTickets" class="text-2xl font-extrabold mt-0.5">—</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/30 flex items-center justify-center text-emerald-200">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md p-4 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-violet-200">Xử lý qua RabbitMQ</p>
+                <p id="heroQueueStatus" class="text-sm font-bold mt-1 text-white">Đang kiểm tra...</p>
+              </div>
+              <div id="heroQueueIconWrap" class="w-10 h-10 rounded-xl bg-violet-500/30 flex items-center justify-center text-violet-200">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+            </div>
+          </div>
         </div>
-        <span id="eventsCountBadge" class="inline-flex items-center self-start sm:self-auto px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
-          Đang tải...
-        </span>
       </div>
 
-      <div id="eventsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div class="col-span-full py-10 text-center text-sm text-slate-400">Đang tải danh sách sự kiện...</div>
+      <!-- Filter & Sort Toolbar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2" id="filterPills">
+          <button type="button" data-filter="all"
+                  class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-sm">
+            Tất cả <span class="ml-1 opacity-80" id="countAll">0</span>
+          </button>
+          <button type="button" data-filter="available"
+                  class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+            Còn vé <span class="ml-1 opacity-80" id="countAvailable">0</span>
+          </button>
+          <button type="button" data-filter="low"
+                  class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+            Sắp hết vé &lt; 5 <span class="ml-1 opacity-80" id="countLow">0</span>
+          </button>
+          <button type="button" data-filter="soldout"
+                  class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+            Đã hết vé <span class="ml-1 opacity-80" id="countSoldout">0</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="sortSelect" class="text-xs font-medium text-slate-500 whitespace-nowrap">Sắp xếp:</label>
+          <select id="sortSelect"
+                  class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+            <option value="newest">Mới nhất</option>
+            <option value="upcoming">Sắp diễn ra</option>
+            <option value="most-tickets">Nhiều vé nhất</option>
+          </select>
+          <button id="refreshEventsBtn" type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            <svg id="refreshEventsIcon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Làm mới</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Event Grid -->
+      <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="col-span-full py-16 text-center text-sm text-slate-400">Đang tải danh sách sự kiện...</div>
       </div>
     </section>
 
-    <!-- Khu vực 2 & Nhật ký thao tác -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Form đặt vé -->
-      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+    <!-- My Tickets Section -->
+    <section id="myTicketsSection" class="space-y-5 pt-4 border-t border-slate-200">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">2. Đặt vé sự kiện (Bất đồng bộ qua RabbitMQ)</h2>
-          <p class="text-sm text-slate-500">Gửi <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs">POST /bookings</code>, nhận <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs">202 Accepted</code> và tự động polling trạng thái xử lý.</p>
+          <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span>Vé của tôi</span>
+            <span id="myTicketsCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">0 vé</span>
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            Đang hiển thị lịch sử đặt vé của <strong id="myTicketsUserLabel" class="text-slate-800">user01</strong>
+            (<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">GET /users/{userId}/bookings</code>)
+          </p>
         </div>
-
-        <form id="bookingForm" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="userIdInput" class="block text-sm font-medium text-slate-700 mb-1">User ID</label>
-              <input id="userIdInput" type="text" value="user01" required placeholder="Nhập mã người dùng (vd: user01)"
-                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-            </div>
-            <div>
-              <label for="quantityInput" class="block text-sm font-medium text-slate-700 mb-1">Số lượng vé</label>
-              <input id="quantityInput" type="number" min="1" value="1" required
-                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-            </div>
-          </div>
-
-          <div>
-            <label for="eventSelect" class="block text-sm font-medium text-slate-700 mb-1">Chọn sự kiện</label>
-            <select id="eventSelect" required
-                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-              <option value="">-- Đang tải danh sách sự kiện --</option>
-            </select>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <button id="submitBookingBtn" type="submit"
-                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white shadow-sm transition cursor-pointer">
-              <span id="submitSpinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-              <span>Đặt vé</span>
-            </button>
-            <span class="text-xs text-slate-500">Mẹo demo: Tắt <code class="bg-slate-100 px-1 rounded">BookingWorker</code> để xem đơn giữ ở trạng thái Pending trong hàng đợi.</span>
-          </div>
-        </form>
-
-        <!-- Kết quả đặt vé & Polling status -->
-        <div id="bookingResultBox" class="hidden rounded-xl border p-4 space-y-2.5 transition">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-sm font-semibold text-slate-900">Trạng thái đơn vừa gửi</div>
-            <span id="bookingResultBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold">Pending</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600">
-            <div><span class="font-medium text-slate-700">Booking ID:</span> <code id="bookingResultId" class="bg-slate-100 px-1.5 py-0.5 rounded select-all"></code></div>
-            <div><span class="font-medium text-slate-700">Polling:</span> <span id="bookingPollingInfo">Đang chờ...</span></div>
-          </div>
-          <p id="bookingResultMessage" class="text-sm text-slate-700"></p>
-          <div id="recheckContainer" class="hidden pt-1">
-            <button id="recheckBookingBtn" type="button"
-                    class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 underline cursor-pointer">
-              Kiểm tra lại trạng thái đơn này ngay
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Nhật ký thao tác gần nhất -->
-      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">Nhật ký thao tác</h2>
-            <p class="text-sm text-slate-500">Theo dõi từng bước gọi API &amp; polling Worker</p>
-          </div>
-          <button id="clearLogsBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Xóa log</button>
-        </div>
-
-        <div id="activityStatusBar" class="mb-3 px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium text-slate-700">
-          Hệ thống sẵn sàng.
-        </div>
-
-        <ul id="activityLogs" class="flex-1 max-h-72 overflow-y-auto space-y-2 text-xs font-mono bg-slate-900 text-slate-200 rounded-xl p-3.5">
-          <li class="text-slate-400">Chưa có thao tác nào.</li>
-        </ul>
-      </section>
-    </div>
-
-    <!-- Khu vực 3: Tra cứu lịch sử đặt vé theo User -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900">3. Tra cứu lịch sử đặt vé theo User</h2>
-          <p class="text-sm text-slate-500">Dữ liệu từ <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs">GET /users/{userId}/bookings</code></p>
-        </div>
-        <form id="lookupForm" class="flex items-center gap-2 w-full md:w-auto">
-          <input id="lookupUserIdInput" type="text" value="user01" required placeholder="Nhập User ID cần tra cứu"
-                 class="flex-1 md:w-64 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-          <button type="submit"
-                  class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer">
-            Tra cứu
+        <div class="flex items-center gap-2">
+          <button id="switchUserQuickBtn" type="button"
+                  class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer">
+            Đổi User ID
           </button>
-        </form>
+          <button id="refreshMyTicketsBtn" type="button"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+            Làm mới vé
+          </button>
+        </div>
       </div>
 
-      <div class="overflow-x-auto rounded-xl border border-slate-200">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-          <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">
-            <tr>
-              <th class="px-4 py-3">Mã đơn</th>
-              <th class="px-4 py-3">Tên sự kiện</th>
-              <th class="px-4 py-3 text-center">Số lượng</th>
-              <th class="px-4 py-3">Trạng thái</th>
-              <th class="px-4 py-3">Ghi chú</th>
-              <th class="px-4 py-3">Thời gian cập nhật</th>
-            </tr>
-          </thead>
-          <tbody id="bookingsTableBody" class="divide-y divide-slate-100 bg-white">
-            <tr>
-              <td colspan="6" class="px-4 py-8 text-center text-slate-400">Đang tải lịch sử đặt vé...</td>
-            </tr>
-          </tbody>
-        </table>
+      <div id="myTicketsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="col-span-full py-12 text-center text-sm text-slate-400 bg-white rounded-2xl border border-slate-200">
+          Đang tải danh sách vé...
+        </div>
       </div>
     </section>
   </main>
 
-  <script>
-    const state = {
-      events: [],
-      selectedEventId: null,
-      activePollTimer: null,
-      activeBookingId: null,
-      hasLogs: false
-    };
+  <!-- Modal: Event Detail & Booking -->
+  <div id="bookingModal" class="hidden fixed inset-0 z-40 overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+      <!-- Modal Cover Header -->
+      <div id="modalEventCover" class="relative p-6 text-white bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700">
+        <button id="closeBookingModalBtn" type="button"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center transition cursor-pointer"
+                aria-label="Đóng">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+        <div class="flex items-center gap-2 text-xs font-semibold mb-2">
+          <span id="modalEventIdPill" class="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm">Event #1</span>
+          <span id="modalEventStatusPill" class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white">Còn vé</span>
+        </div>
+        <h3 id="modalEventName" class="text-xl font-extrabold leading-snug pr-8">Tên sự kiện</h3>
+        <p id="modalEventDescription" class="text-xs sm:text-sm text-white/85 mt-1.5 leading-relaxed"></p>
+      </div>
 
-    const el = {
-      eventsContainer: document.getElementById('eventsContainer'),
-      eventsCountBadge: document.getElementById('eventsCountBadge'),
-      eventSelect: document.getElementById('eventSelect'),
-      userIdInput: document.getElementById('userIdInput'),
-      quantityInput: document.getElementById('quantityInput'),
-      bookingForm: document.getElementById('bookingForm'),
-      submitBookingBtn: document.getElementById('submitBookingBtn'),
-      submitSpinner: document.getElementById('submitSpinner'),
-      bookingResultBox: document.getElementById('bookingResultBox'),
-      bookingResultBadge: document.getElementById('bookingResultBadge'),
-      bookingResultId: document.getElementById('bookingResultId'),
-      bookingPollingInfo: document.getElementById('bookingPollingInfo'),
-      bookingResultMessage: document.getElementById('bookingResultMessage'),
-      recheckContainer: document.getElementById('recheckContainer'),
-      recheckBookingBtn: document.getElementById('recheckBookingBtn'),
-      lookupForm: document.getElementById('lookupForm'),
-      lookupUserIdInput: document.getElementById('lookupUserIdInput'),
-      bookingsTableBody: document.getElementById('bookingsTableBody'),
-      refreshAllBtn: document.getElementById('refreshAllBtn'),
-      refreshSpinner: document.getElementById('refreshSpinner'),
-      activityStatusBar: document.getElementById('activityStatusBar'),
-      activityLogs: document.getElementById('activityLogs'),
-      clearLogsBtn: document.getElementById('clearLogsBtn')
-    };
+      <!-- Modal Body -->
+      <div class="p-6 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span class="text-slate-500 block mb-0.5">Địa điểm</span>
+            <strong id="modalEventVenue" class="text-slate-800 text-sm">—</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span class="text-slate-500 block mb-0.5">Thời gian diễn ra</span>
+            <strong id="modalEventDate" class="text-slate-800 text-sm">—</strong>
+          </div>
+        </div>
 
-    function escapeHtml(value) {
-      if (value === null || value === undefined) return '';
-      return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+        <!-- Ticket Availability Bar -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-slate-600">Số vé còn lại</span>
+            <span id="modalTicketsCount" class="font-bold text-slate-900">0 / 0</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div id="modalTicketsBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
+          </div>
+        </div>
 
-    function formatDateTime(isoString) {
-      if (!isoString) return '—';
-      const date = new Date(isoString);
-      if (Number.isNaN(date.getTime())) return escapeHtml(isoString);
-      return date.toLocaleString('vi-VN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      });
-    }
-
-    function getStatusBadgeMeta(status) {
-      switch (status) {
-        case 'Confirmed':
-          return {
-            text: 'Confirmed',
-            badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
-            boxClass: 'bg-emerald-50 border-emerald-200'
-          };
-        case 'Rejected':
-          return {
-            text: 'Rejected',
-            badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200',
-            boxClass: 'bg-rose-50 border-rose-200'
-          };
-        default:
-          return {
-            text: 'Pending',
-            badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200',
-            boxClass: 'bg-amber-50 border-amber-200'
-          };
-      }
-    }
-
-    function addLog(message, level = 'info') {
-      const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-      const colorClass = level === 'success'
-        ? 'text-emerald-400'
-        : level === 'error'
-          ? 'text-rose-400'
-          : level === 'warn'
-            ? 'text-amber-300'
-            : 'text-sky-300';
-
-      el.activityStatusBar.textContent = `[${now}] ${message}`;
-
-      if (!state.hasLogs) {
-        el.activityLogs.innerHTML = '';
-        state.hasLogs = true;
-      }
-
-      const li = document.createElement('li');
-      li.className = 'leading-relaxed';
-      li.innerHTML = `<span class="text-slate-500">[${escapeHtml(now)}]</span> <span class="${colorClass}">${escapeHtml(message)}</span>`;
-      el.activityLogs.prepend(li);
-    }
-
-    function selectEventForBooking(eventId) {
-      state.selectedEventId = Number(eventId);
-      el.eventSelect.value = String(eventId);
-      renderEvents(state.events);
-      const selected = state.events.find(e => e.id === state.selectedEventId);
-      if (selected) {
-        addLog(`Đã chọn sự kiện #${selected.id}: "${selected.name}" (còn ${selected.availableTickets} vé).`);
-      }
-      el.quantityInput.focus();
-    }
-
-    function renderEvents(events) {
-      el.eventsCountBadge.textContent = `${events.length} sự kiện`;
-
-      if (!events.length) {
-        el.eventsContainer.innerHTML = '<div class="col-span-full py-10 text-center text-sm text-slate-400">Chưa có sự kiện nào.</div>';
-        el.eventSelect.innerHTML = '<option value="">-- Không có sự kiện --</option>';
-        return;
-      }
-
-      const previousSelectValue = el.eventSelect.value || (state.selectedEventId ? String(state.selectedEventId) : '');
-
-      el.eventsContainer.innerHTML = events.map(ev => {
-        const isSoldOut = ev.availableTickets <= 0;
-        const total = Math.max(ev.totalTickets, 1);
-        const remainPercent = Math.max(0, Math.min(100, Math.round((ev.availableTickets / total) * 100)));
-        const isSelected = Number(state.selectedEventId) === ev.id;
-        const statusBadge = isSoldOut
-          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200">Hết vé</span>'
-          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">Còn vé</span>';
-        const barColor = isSoldOut ? 'bg-rose-500' : remainPercent <= 30 ? 'bg-amber-500' : 'bg-emerald-500';
-        const cardRing = isSelected ? 'border-indigo-500 ring-2 ring-indigo-100' : 'border-slate-200';
-
-        return `
-          <article class="rounded-xl border ${cardRing} p-4 flex flex-col justify-between gap-4 bg-white hover:shadow-md transition">
-            <div class="space-y-2.5">
-              <div class="flex items-start justify-between gap-2">
-                <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">ID #${ev.id}</span>
-                ${statusBadge}
-              </div>
-              <h3 class="font-bold text-slate-900 leading-snug">${escapeHtml(ev.name)}</h3>
-              <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(ev.description)}</p>
-              <div class="text-xs text-slate-600 space-y-1 pt-1">
-                <div><span class="font-medium text-slate-700">Địa điểm:</span> ${escapeHtml(ev.venue)}</div>
-                <div><span class="font-medium text-slate-700">Thời gian:</span> ${formatDateTime(ev.eventDate)}</div>
-              </div>
+        <!-- Quantity & Idempotency Controls -->
+        <div class="space-y-4 pt-1 border-t border-slate-100">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <label for="modalQuantityInput" class="block text-sm font-bold text-slate-900">Số lượng vé đặt</label>
+              <span class="text-xs text-slate-500">Người đặt: <strong id="modalUserBadge" class="text-indigo-700">user01</strong></span>
             </div>
+            <div class="inline-flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden shadow-sm">
+              <button id="qtyMinusBtn" type="button" class="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-lg transition cursor-pointer disabled:opacity-40">−</button>
+              <input id="modalQuantityInput" type="number" min="1" value="1"
+                     class="w-14 h-10 text-center text-sm font-bold text-slate-900 border-x border-slate-200 focus:outline-none" />
+              <button id="qtyPlusBtn" type="button" class="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-lg transition cursor-pointer disabled:opacity-40">+</button>
+            </div>
+          </div>
 
-            <div class="space-y-3 pt-2 border-t border-slate-100">
-              <div>
-                <div class="flex items-center justify-between text-xs mb-1">
-                  <span class="text-slate-600">Vé còn lại</span>
-                  <span class="font-bold ${isSoldOut ? 'text-rose-600' : 'text-slate-900'}">${ev.availableTickets} / ${ev.totalTickets}</span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div class="h-full ${barColor} transition-all duration-300" style="width: ${remainPercent}%"></div>
-                </div>
-              </div>
-
-              <button type="button" data-select-event="${ev.id}"
-                      class="w-full py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-indigo-50 text-slate-800 hover:text-indigo-700'}">
-                ${isSelected ? 'Đang chọn đặt vé' : 'Chọn đặt vé'}
+          <!-- Idempotency Key Test Box -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">Idempotency-Key (Chống trùng đơn)</span>
+              <button id="regenIdempotencyBtn" type="button"
+                      class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                Tạo key mới
               </button>
             </div>
-          </article>
-        `;
-      }).join('');
+            <div class="flex items-center gap-2">
+              <code id="modalIdempotencyKey" class="flex-1 text-[11px] font-mono bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 truncate select-all"></code>
+              <button id="copyIdempotencyBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer">Copy</button>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+              <input id="reuseIdempotencyToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Gửi lặp cùng <code class="bg-slate-200/70 px-1 rounded text-[11px]">Idempotency-Key</code> (test chống tạo 2 đơn)</span>
+            </label>
+          </div>
+        </div>
 
-      el.eventSelect.innerHTML = events.map(ev => {
-        const label = `#${ev.id} — ${ev.name} (còn ${ev.availableTickets}/${ev.totalTickets} vé)`;
-        return `<option value="${ev.id}">${escapeHtml(label)}</option>`;
-      }).join('');
+        <!-- Realtime Order Stepper (shown after submit) -->
+        <div id="modalStepperBox" class="hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tiến trình xử lý</span>
+            <span id="modalDuplicateBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">Trùng Idempotency-Key (Không trừ lại)</span>
+          </div>
 
-      if (previousSelectValue && events.some(e => String(e.id) === previousSelectValue)) {
-        el.eventSelect.value = previousSelectValue;
-        state.selectedEventId = Number(previousSelectValue);
-      } else {
-        el.eventSelect.value = String(events[0].id);
-        state.selectedEventId = events[0].id;
+          <!-- 3-Step Indicator -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div id="step1Box" class="p-2 rounded-xl border bg-white border-emerald-200 text-emerald-700">
+              <div class="text-[11px] font-bold">1. Đã tiếp nhận</div>
+              <div class="text-[10px] opacity-80">202 Accepted</div>
+            </div>
+            <div id="step2Box" class="p-2 rounded-xl border bg-white border-amber-200 text-amber-700">
+              <div class="text-[11px] font-bold">2. Chờ Worker</div>
+              <div id="step2Sub" class="text-[10px] opacity-80">Pending</div>
+            </div>
+            <div id="step3Box" class="p-2 rounded-xl border bg-white border-slate-200 text-slate-400">
+              <div id="step3Title" class="text-[11px] font-bold">3. Hoàn tất</div>
+              <div id="step3Sub" class="text-[10px] opacity-80">Chờ kết quả</div>
+            </div>
+          </div>
+
+          <div class="text-xs space-y-1 bg-white rounded-xl border border-slate-200 p-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Booking ID:</span>
+              <code id="stepperBookingId" class="font-mono text-slate-800 select-all truncate max-w-[260px]">—</code>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Correlation ID:</span>
+              <code id="stepperCorrelationId" class="font-mono text-slate-700 truncate max-w-[260px]">—</code>
+            </div>
+            <div id="stepperWorkerRow" class="hidden flex items-center justify-between gap-2">
+              <span class="text-slate-500">Worker xử lý:</span>
+              <code id="stepperWorkerId" class="font-mono text-indigo-700 font-semibold">—</code>
+            </div>
+            <p id="stepperNoteText" class="text-slate-700 font-medium pt-1 border-t border-slate-100 mt-1"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="modalOpenQrBtn" type="button"
+                    class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+              Xem Vé Điện Tử (QR)
+            </button>
+            <button id="modalRecheckBtn" type="button"
+                    class="hidden flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+              Kiểm tra lại ngay
+            </button>
+          </div>
+        </div>
+
+        <!-- Submit Footer -->
+        <div class="flex items-center gap-3 pt-1">
+          <button id="confirmBookingBtn" type="button"
+                  class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-bold shadow-sm transition cursor-pointer">
+            <span id="confirmBookingSpinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <span id="confirmBookingLabel">Xác nhận đặt vé</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Switch User ID -->
+  <div id="userModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Chọn / Đổi User ID</h3>
+        <button id="closeUserModalBtn" type="button" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500">User ID được lưu trên trình duyệt (<code class="bg-slate-100 px-1 rounded">localStorage</code>) để đặt vé và xem lịch sử vé của bạn.</p>
+      <form id="switchUserForm" class="space-y-4">
+        <input id="switchUserInput" type="text" required placeholder="Nhập User ID (vd: user01)"
+               class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs text-slate-500 mr-1">Gợi ý nhanh:</span>
+          <button type="button" data-quick-user="user01" class="quick-user-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 cursor-pointer">user01</button>
+          <button type="button" data-quick-user="user02" class="quick-user-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 cursor-pointer">user02</button>
+          <button type="button" data-quick-user="sinhvien-01" class="quick-user-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 cursor-pointer">sinhvien-01</button>
+          <button type="button" data-quick-user="vip-guest" class="quick-user-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 cursor-pointer">vip-guest</button>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelUserModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer">Lưu &amp; Áp dụng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: E-Ticket QR -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
+    <div class="w-full max-w-md space-y-3">
+      <div id="printableTicket" class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+        <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-emerald-600 p-5 text-white flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-widest text-indigo-100">TicketFlow Verified E-Ticket</div>
+            <h3 id="qrEventName" class="text-lg font-extrabold leading-snug mt-0.5">Sự kiện</h3>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold">Confirmed</span>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <div class="flex flex-col items-center justify-center py-4 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+            <div id="qrCodeContainer" class="p-3 bg-white rounded-xl shadow-sm border border-slate-200"></div>
+            <p class="text-[11px] font-mono text-slate-500 mt-3 text-center break-all select-all" id="qrBookingIdText"></p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-50">
+              <span class="text-slate-500 block">Khách hàng</span>
+              <strong id="qrUserId" class="text-slate-900 font-bold"></strong>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50">
+              <span class="text-slate-500 block">Số lượng vé</span>
+              <strong id="qrQuantity" class="text-slate-900 font-bold"></strong>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50">
+              <span class="text-slate-500 block">Worker xử lý</span>
+              <strong id="qrWorker" class="text-indigo-700 font-mono text-[11px] break-all"></strong>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50">
+              <span class="text-slate-500 block">Thời gian xác nhận</span>
+              <strong id="qrUpdatedAt" class="text-slate-900"></strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print flex items-center gap-2">
+        <button id="printTicketBtn" type="button"
+                class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold shadow-lg transition cursor-pointer">
+          In vé (Print)
+        </button>
+        <button id="downloadQrBtn" type="button"
+                class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-lg transition cursor-pointer">
+          Tải mã QR (PNG)
+        </button>
+        <button id="closeQrModalBtn" type="button"
+                class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-lg transition cursor-pointer">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Demo Log Drawer Toggle -->
+  <button id="demoDrawerToggleBtn" type="button"
+          class="no-print fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-2xl border border-slate-700 transition cursor-pointer">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span>Nhật ký hệ thống (Demo Mode)</span>
+    <span id="demoLogCountBadge" class="px-1.5 py-0.5 rounded-full bg-indigo-600 text-[10px] font-extrabold">0</span>
+  </button>
+
+  <!-- Slide-out Demo Log Drawer -->
+  <aside id="demoLogDrawer"
+         class="no-print hidden fixed bottom-20 right-5 z-40 w-[92vw] sm:w-[480px] max-h-[65vh] flex flex-col bg-slate-950 text-slate-100 rounded-2xl shadow-2xl border border-slate-800 overflow-hidden">
+    <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <div class="text-xs font-bold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Nhật ký hệ thống (Demo Mode)</span>
+        </div>
+        <div class="text-[11px] text-slate-400">Theo dõi Correlation ID, Idempotency-Key &amp; Worker polling</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="clearDemoLogsBtn" type="button" class="text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer">Xóa</button>
+        <button id="closeDemoDrawerBtn" type="button" class="text-slate-400 hover:text-white cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <ul id="demoLogsList" class="flex-1 overflow-y-auto p-3.5 space-y-2 text-[11px] font-mono">
+      <li class="text-slate-500">Chưa có log API nào...</li>
+    </ul>
+  </aside>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const TF = window.TicketFlow;
+
+      const state = {
+        events: [],
+        bookings: [],
+        userId: TF.getCurrentUserId(),
+        filter: 'all',
+        sort: 'newest',
+        search: '',
+        activeEvent: null,
+        idempotencyKey: TF.generateUuid(),
+        pollTimer: null,
+        activeBookingId: null,
+        activeBookingDetail: null,
+        logs: []
+      };
+
+      const el = {
+        searchInput: document.getElementById('searchInput'),
+        mobileSearchInput: document.getElementById('mobileSearchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        healthPillBtn: document.getElementById('healthPillBtn'),
+        healthDot: document.getElementById('healthDot'),
+        healthLabel: document.getElementById('healthLabel'),
+        healthPopover: document.getElementById('healthPopover'),
+        recheckHealthBtn: document.getElementById('recheckHealthBtn'),
+        healthDbText: document.getElementById('healthDbText'),
+        healthMqText: document.getElementById('healthMqText'),
+        healthQueueMeta: document.getElementById('healthQueueMeta'),
+        toolsMenuBtn: document.getElementById('toolsMenuBtn'),
+        toolsDropdown: document.getElementById('toolsDropdown'),
+        openUserModalBtn: document.getElementById('openUserModalBtn'),
+        userAvatarInitial: document.getElementById('userAvatarInitial'),
+        currentUserDisplay: document.getElementById('currentUserDisplay'),
+        navTicketCount: document.getElementById('navTicketCount'),
+        heroOpenEvents: document.getElementById('heroOpenEvents'),
+        heroTotalTickets: document.getElementById('heroTotalTickets'),
+        heroQueueStatus: document.getElementById('heroQueueStatus'),
+        countAll: document.getElementById('countAll'),
+        countAvailable: document.getElementById('countAvailable'),
+        countLow: document.getElementById('countLow'),
+        countSoldout: document.getElementById('countSoldout'),
+        sortSelect: document.getElementById('sortSelect'),
+        refreshEventsBtn: document.getElementById('refreshEventsBtn'),
+        refreshEventsIcon: document.getElementById('refreshEventsIcon'),
+        eventsGrid: document.getElementById('eventsGrid'),
+        myTicketsSection: document.getElementById('myTicketsSection'),
+        discoverSection: document.getElementById('discoverSection'),
+        myTicketsCountBadge: document.getElementById('myTicketsCountBadge'),
+        myTicketsUserLabel: document.getElementById('myTicketsUserLabel'),
+        myTicketsGrid: document.getElementById('myTicketsGrid'),
+        switchUserQuickBtn: document.getElementById('switchUserQuickBtn'),
+        refreshMyTicketsBtn: document.getElementById('refreshMyTicketsBtn'),
+        // Booking Modal
+        bookingModal: document.getElementById('bookingModal'),
+        closeBookingModalBtn: document.getElementById('closeBookingModalBtn'),
+        modalEventCover: document.getElementById('modalEventCover'),
+        modalEventIdPill: document.getElementById('modalEventIdPill'),
+        modalEventStatusPill: document.getElementById('modalEventStatusPill'),
+        modalEventName: document.getElementById('modalEventName'),
+        modalEventDescription: document.getElementById('modalEventDescription'),
+        modalEventVenue: document.getElementById('modalEventVenue'),
+        modalEventDate: document.getElementById('modalEventDate'),
+        modalTicketsCount: document.getElementById('modalTicketsCount'),
+        modalTicketsBar: document.getElementById('modalTicketsBar'),
+        modalUserBadge: document.getElementById('modalUserBadge'),
+        qtyMinusBtn: document.getElementById('qtyMinusBtn'),
+        qtyPlusBtn: document.getElementById('qtyPlusBtn'),
+        modalQuantityInput: document.getElementById('modalQuantityInput'),
+        modalIdempotencyKey: document.getElementById('modalIdempotencyKey'),
+        regenIdempotencyBtn: document.getElementById('regenIdempotencyBtn'),
+        copyIdempotencyBtn: document.getElementById('copyIdempotencyBtn'),
+        reuseIdempotencyToggle: document.getElementById('reuseIdempotencyToggle'),
+        confirmBookingBtn: document.getElementById('confirmBookingBtn'),
+        confirmBookingSpinner: document.getElementById('confirmBookingSpinner'),
+        confirmBookingLabel: document.getElementById('confirmBookingLabel'),
+        modalStepperBox: document.getElementById('modalStepperBox'),
+        modalDuplicateBadge: document.getElementById('modalDuplicateBadge'),
+        step1Box: document.getElementById('step1Box'),
+        step2Box: document.getElementById('step2Box'),
+        step2Sub: document.getElementById('step2Sub'),
+        step3Box: document.getElementById('step3Box'),
+        step3Title: document.getElementById('step3Title'),
+        step3Sub: document.getElementById('step3Sub'),
+        stepperBookingId: document.getElementById('stepperBookingId'),
+        stepperCorrelationId: document.getElementById('stepperCorrelationId'),
+        stepperWorkerRow: document.getElementById('stepperWorkerRow'),
+        stepperWorkerId: document.getElementById('stepperWorkerId'),
+        stepperNoteText: document.getElementById('stepperNoteText'),
+        modalOpenQrBtn: document.getElementById('modalOpenQrBtn'),
+        modalRecheckBtn: document.getElementById('modalRecheckBtn'),
+        // User Modal
+        userModal: document.getElementById('userModal'),
+        closeUserModalBtn: document.getElementById('closeUserModalBtn'),
+        cancelUserModalBtn: document.getElementById('cancelUserModalBtn'),
+        switchUserForm: document.getElementById('switchUserForm'),
+        switchUserInput: document.getElementById('switchUserInput'),
+        // QR Modal
+        qrModal: document.getElementById('qrModal'),
+        qrEventName: document.getElementById('qrEventName'),
+        qrCodeContainer: document.getElementById('qrCodeContainer'),
+        qrBookingIdText: document.getElementById('qrBookingIdText'),
+        qrUserId: document.getElementById('qrUserId'),
+        qrQuantity: document.getElementById('qrQuantity'),
+        qrWorker: document.getElementById('qrWorker'),
+        qrUpdatedAt: document.getElementById('qrUpdatedAt'),
+        printTicketBtn: document.getElementById('printTicketBtn'),
+        downloadQrBtn: document.getElementById('downloadQrBtn'),
+        closeQrModalBtn: document.getElementById('closeQrModalBtn'),
+        // Demo Log Drawer
+        demoDrawerToggleBtn: document.getElementById('demoDrawerToggleBtn'),
+        demoLogDrawer: document.getElementById('demoLogDrawer'),
+        demoLogCountBadge: document.getElementById('demoLogCountBadge'),
+        demoLogsList: document.getElementById('demoLogsList'),
+        clearDemoLogsBtn: document.getElementById('clearDemoLogsBtn'),
+        closeDemoDrawerBtn: document.getElementById('closeDemoDrawerBtn')
+      };
+
+      function addDemoLog(message, level = 'info', meta = '') {
+        const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+        state.logs.unshift({ time, message, level, meta });
+        if (state.logs.length > 80) state.logs.pop();
+        el.demoLogCountBadge.textContent = String(state.logs.length);
+
+        const colorMap = {
+          success: 'text-emerald-400',
+          error: 'text-rose-400',
+          warn: 'text-amber-300',
+          info: 'text-sky-300'
+        };
+
+        el.demoLogsList.innerHTML = state.logs.map((item) => `
+          <li class="p-2 rounded-lg bg-slate-900/80 border border-slate-800/80 leading-relaxed">
+            <div>
+              <span class="text-slate-500">[${TF.escapeHtml(item.time)}]</span>
+              <span class="${colorMap[item.level] || colorMap.info}">${TF.escapeHtml(item.message)}</span>
+            </div>
+            ${item.meta ? `<div class="text-[10px] text-slate-400 mt-0.5 break-all">${TF.escapeHtml(item.meta)}</div>` : ''}
+          </li>
+        `).join('');
       }
 
-      document.querySelectorAll('[data-select-event]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectEventForBooking(btn.getAttribute('data-select-event'));
-        });
-      });
-    }
-
-    async function loadEvents() {
-      try {
-        const res = await fetch('/events');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        state.events = Array.isArray(data) ? data : [];
-        renderEvents(state.events);
-      } catch (err) {
-        addLog(`Lỗi tải danh sách sự kiện: ${err.message}`, 'error');
-        el.eventsContainer.innerHTML = '<div class="col-span-full py-8 text-center text-sm text-rose-600">Không thể tải danh sách sự kiện. Kiểm tra TicketApi đang chạy.</div>';
-      }
-    }
-
-    async function loadUserBookings(userId) {
-      const targetUserId = (userId || '').trim();
-      if (!targetUserId) {
-        el.bookingsTableBody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Vui lòng nhập User ID để tra cứu.</td></tr>';
-        return;
+      function syncUserUi() {
+        const userId = state.userId;
+        el.currentUserDisplay.textContent = userId;
+        el.userAvatarInitial.textContent = (userId[0] || 'U').toUpperCase();
+        el.myTicketsUserLabel.textContent = userId;
+        el.modalUserBadge.textContent = userId;
       }
 
-      try {
-        const res = await fetch(`/users/${encodeURIComponent(targetUserId)}/bookings`);
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.message || `HTTP ${res.status}`);
+      async function refreshHealth() {
+        const result = await TF.fetchHealthStatus();
+        const data = result.data || {};
+        const dbOk = data.database === 'Healthy';
+        const mqOk = data.rabbitmq === 'Healthy';
+
+        if (result.healthy) {
+          el.healthDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+          el.healthLabel.textContent = 'Hệ thống Online';
+          el.heroQueueStatus.textContent = `Hoạt động • ${data.details?.queueName || 'booking-requests'}`;
+        } else {
+          el.healthDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
+          el.healthLabel.textContent = 'Cảnh báo kết nối';
+          el.heroQueueStatus.textContent = mqOk ? 'Lỗi PostgreSQL' : 'Mất kết nối RabbitMQ';
         }
-        const bookings = await res.json();
 
-        if (!bookings.length) {
-          el.bookingsTableBody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Chưa có đơn đặt vé nào cho người dùng <strong>${escapeHtml(targetUserId)}</strong>.</td></tr>`;
+        el.healthDbText.textContent = dbOk ? 'Healthy' : 'Unhealthy';
+        el.healthDbText.className = `font-semibold ${dbOk ? 'text-emerald-600' : 'text-rose-600'}`;
+
+        el.healthMqText.textContent = mqOk ? 'Healthy' : 'Unhealthy';
+        el.healthMqText.className = `font-semibold ${mqOk ? 'text-emerald-600' : 'text-rose-600'}`;
+
+        const queue = data.details?.queueName || 'booking-requests';
+        const dlq = data.details?.deadLetterQueue || 'booking-requests.dlq';
+        el.healthQueueMeta.textContent = `Queue: ${queue} | DLQ: ${dlq}`;
+      }
+
+      function getFilteredAndSortedEvents() {
+        const q = state.search.trim().toLowerCase();
+        let list = state.events.filter((ev) => {
+          if (q) {
+            const hay = `${ev.name} ${ev.venue} ${ev.description}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (state.filter === 'available') return ev.availableTickets > 0;
+          if (state.filter === 'low') return ev.availableTickets > 0 && ev.availableTickets < 5;
+          if (state.filter === 'soldout') return ev.availableTickets <= 0;
+          return true;
+        });
+
+        list = [...list];
+        if (state.sort === 'upcoming') {
+          list.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+        } else if (state.sort === 'most-tickets') {
+          list.sort((a, b) => b.availableTickets - a.availableTickets);
+        } else {
+          list.sort((a, b) => b.id - a.id);
+        }
+        return list;
+      }
+
+      function updateHeroAndFilterCounts() {
+        const openEvents = state.events.filter((e) => e.availableTickets > 0).length;
+        const totalAvail = state.events.reduce((acc, e) => acc + Math.max(0, e.availableTickets || 0), 0);
+        const lowCount = state.events.filter((e) => e.availableTickets > 0 && e.availableTickets < 5).length;
+        const soldOutCount = state.events.filter((e) => e.availableTickets <= 0).length;
+
+        el.heroOpenEvents.textContent = `${openEvents} / ${state.events.length}`;
+        el.heroTotalTickets.textContent = totalAvail.toLocaleString('vi-VN');
+        el.countAll.textContent = String(state.events.length);
+        el.countAvailable.textContent = String(openEvents);
+        el.countLow.textContent = String(lowCount);
+        el.countSoldout.textContent = String(soldOutCount);
+      }
+
+      function renderEvents() {
+        updateHeroAndFilterCounts();
+        const items = getFilteredAndSortedEvents();
+
+        if (!items.length) {
+          el.eventsGrid.innerHTML = `
+            <div class="col-span-full py-16 px-6 text-center bg-white rounded-3xl border border-dashed border-slate-300">
+              <p class="text-base font-bold text-slate-700">Không tìm thấy sự kiện phù hợp</p>
+              <p class="text-xs text-slate-500 mt-1">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm, hoặc tạo sự kiện mới từ Admin Portal.</p>
+            </div>
+          `;
           return;
         }
 
-        el.bookingsTableBody.innerHTML = bookings.map(b => {
-          const meta = getStatusBadgeMeta(b.status);
-          const shortId = `${String(b.bookingId).slice(0, 8)}...`;
-          const timeText = formatDateTime(b.updatedAt || b.createdAt);
+        el.eventsGrid.innerHTML = items.map((ev) => {
+          const theme = TF.getEventCoverTheme(ev);
+          const avail = TF.getEventAvailabilityMeta(ev);
+          const dateParts = TF.formatEventDateParts(ev.eventDate);
+          const total = Math.max(ev.totalTickets, 1);
+          const remainPercent = Math.max(0, Math.min(100, Math.round((ev.availableTickets / total) * 100)));
 
           return `
-            <tr class="hover:bg-slate-50 transition">
-              <td class="px-4 py-3 font-mono text-xs text-slate-700">
-                <span title="${escapeHtml(b.bookingId)}" class="px-2 py-1 rounded bg-slate-100 cursor-help">${escapeHtml(shortId)}</span>
-              </td>
-              <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(b.eventName || ('Sự kiện #' + b.eventId))}</td>
-              <td class="px-4 py-3 text-center font-semibold text-slate-700">${b.quantity}</td>
-              <td class="px-4 py-3">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${meta.badgeClass}">${escapeHtml(meta.text)}</span>
-              </td>
-              <td class="px-4 py-3 text-slate-600">${escapeHtml(b.note || '—')}</td>
-              <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${timeText}</td>
-            </tr>
+            <article data-open-event="${ev.id}"
+                     class="group bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col cursor-pointer">
+              <div class="relative h-40 p-5 bg-gradient-to-br ${theme.gradient} text-white flex flex-col justify-between overflow-hidden">
+                <div class="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
+                <div class="relative z-10 flex items-start justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${theme.accent} backdrop-blur-sm">${TF.escapeHtml(theme.tag)} • #${ev.id}</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${avail.badgeClass} backdrop-blur-sm">${TF.escapeHtml(avail.label)}</span>
+                </div>
+                <div class="relative z-10 flex items-end justify-between gap-3">
+                  <div class="px-3 py-1.5 rounded-2xl bg-black/25 backdrop-blur-md border border-white/15 text-center leading-tight">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-white/80">${TF.escapeHtml(dateParts.month)}</div>
+                    <div class="text-lg font-extrabold">${TF.escapeHtml(dateParts.day)}</div>
+                  </div>
+                  <div class="text-right text-xs font-semibold text-white/90">
+                    ${TF.escapeHtml(dateParts.time)}
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <h3 class="text-base font-extrabold text-slate-900 group-hover:text-indigo-700 transition line-clamp-2 leading-snug">
+                    ${TF.escapeHtml(ev.name)}
+                  </h3>
+                  <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    ${TF.escapeHtml(ev.description || 'Sự kiện nổi bật trên TicketFlow.')}
+                  </p>
+                  <div class="pt-1.5 space-y-1 text-xs text-slate-600">
+                    <div class="flex items-start gap-1.5">
+                      <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      <span class="line-clamp-1">${TF.escapeHtml(ev.venue)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>${TF.escapeHtml(dateParts.full)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="space-y-3 pt-3 border-t border-slate-100">
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="text-slate-500 font-medium">Tình trạng vé</span>
+                      <span class="font-extrabold ${ev.availableTickets <= 0 ? 'text-rose-600' : 'text-slate-900'}">${ev.availableTickets} / ${ev.totalTickets} vé</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full ${avail.barClass} transition-all duration-300" style="width: ${remainPercent}%"></div>
+                    </div>
+                  </div>
+
+                  <button type="button"
+                          class="w-full py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer ${ev.availableTickets <= 0 ? 'bg-slate-100 text-slate-600 group-hover:bg-slate-200' : 'bg-indigo-600 text-white group-hover:bg-indigo-700 shadow-sm'}">
+                    ${ev.availableTickets <= 0 ? 'Xem chi tiết (Hết vé)' : 'Xem & Đặt vé'}
+                  </button>
+                </div>
+              </div>
+            </article>
           `;
         }).join('');
-      } catch (err) {
-        addLog(`Lỗi tra cứu lịch sử user "${targetUserId}": ${err.message}`, 'error');
-        el.bookingsTableBody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-rose-600">Không thể tải lịch sử: ${escapeHtml(err.message)}</td></tr>`;
-      }
-    }
 
-    function updateBookingResultBox({ bookingId, status, message, pollingText, showRecheck = false }) {
-      const meta = getStatusBadgeMeta(status);
-      el.bookingResultBox.className = `rounded-xl border p-4 space-y-2.5 transition ${meta.boxClass}`;
-      el.bookingResultBadge.className = `inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${meta.badgeClass}`;
-      el.bookingResultBadge.textContent = meta.text;
-      el.bookingResultId.textContent = bookingId;
-      el.bookingPollingInfo.textContent = pollingText;
-      el.bookingResultMessage.textContent = message || '';
-      el.recheckContainer.classList.toggle('hidden', !showRecheck);
-      el.bookingResultBox.classList.remove('hidden');
-    }
-
-    function stopPolling() {
-      if (state.activePollTimer) {
-        clearTimeout(state.activePollTimer);
-        state.activePollTimer = null;
-      }
-    }
-
-    async function checkBookingOnce(bookingId) {
-      const res = await fetch(`/bookings/${encodeURIComponent(bookingId)}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    }
-
-    function startPollingBooking(bookingId, userId) {
-      stopPolling();
-      state.activeBookingId = bookingId;
-      const maxAttempts = 15;
-      let attempt = 0;
-
-      const poll = async () => {
-        attempt += 1;
-        try {
-          const booking = await checkBookingOnce(bookingId);
-          if (booking.status !== 'Pending') {
-            const level = booking.status === 'Confirmed' ? 'success' : 'warn';
-            addLog(`Đơn ${bookingId.slice(0, 8)}... đã hoàn tất: ${booking.status} (${booking.note || 'không có ghi chú'}).`, level);
-            updateBookingResultBox({
-              bookingId,
-              status: booking.status,
-              message: booking.note || `Đơn đã được cập nhật sang ${booking.status}.`,
-              pollingText: `Hoàn tất sau ${attempt} lần kiểm tra`,
-              showRecheck: false
-            });
-            await Promise.all([
-              loadEvents(),
-              loadUserBookings(el.lookupUserIdInput.value || userId)
-            ]);
-            return;
-          }
-
-          if (attempt >= maxAttempts) {
-            addLog(`Hết ${maxAttempts} giây polling: Đơn ${bookingId.slice(0, 8)}... vẫn đang Pending (có thể BookingWorker đang tắt).`, 'warn');
-            updateBookingResultBox({
-              bookingId,
-              status: 'Pending',
-              message: 'Đơn vẫn đang chờ trong hàng đợi RabbitMQ. Hãy kiểm tra RabbitMQ UI hoặc bật BookingWorker rồi bấm Kiểm tra lại.',
-              pollingText: `Tạm dừng sau ${maxAttempts}/${maxAttempts} lần (vẫn Pending)`,
-              showRecheck: true
-            });
-            await loadUserBookings(el.lookupUserIdInput.value || userId);
-            return;
-          }
-
-          updateBookingResultBox({
-            bookingId,
-            status: 'Pending',
-            message: booking.note || 'Đang chờ BookingWorker xử lý từ RabbitMQ...',
-            pollingText: `Đang kiểm tra (${attempt}/${maxAttempts})...`,
-            showRecheck: false
+        el.eventsGrid.querySelectorAll('[data-open-event]').forEach((card) => {
+          card.addEventListener('click', () => {
+            const eventId = Number(card.getAttribute('data-open-event'));
+            openBookingModal(eventId);
           });
-          state.activePollTimer = setTimeout(poll, 1000);
+        });
+      }
+
+      async function loadEvents() {
+        el.refreshEventsIcon.classList.add('animate-spin');
+        try {
+          const res = await TF.apiRequest('/events');
+          state.events = Array.isArray(res.data) ? res.data : [];
+          renderEvents();
+          if (state.activeEvent) {
+            const refreshed = state.events.find((e) => e.id === state.activeEvent.id);
+            if (refreshed) {
+              state.activeEvent = refreshed;
+              syncModalAvailability();
+            }
+          }
         } catch (err) {
-          addLog(`Lỗi khi polling đơn ${bookingId.slice(0, 8)}...: ${err.message}`, 'error');
-          updateBookingResultBox({
-            bookingId,
-            status: 'Pending',
-            message: `Không thể kiểm tra trạng thái: ${err.message}`,
-            pollingText: 'Lỗi polling',
-            showRecheck: true
+          addDemoLog(`Lỗi tải GET /events: ${err.message}`, 'error', `CorrelationId=${err.correlationId || '-'}`);
+          el.eventsGrid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-rose-600 bg-rose-50 rounded-2xl border border-rose-200">Không thể tải sự kiện: ${TF.escapeHtml(err.message)}</div>`;
+        } finally {
+          el.refreshEventsIcon.classList.remove('animate-spin');
+        }
+      }
+
+      function renderMyTickets() {
+        el.navTicketCount.textContent = String(state.bookings.length);
+        el.myTicketsCountBadge.textContent = `${state.bookings.length} đơn`;
+
+        if (!state.bookings.length) {
+          el.myTicketsGrid.innerHTML = `
+            <div class="col-span-full py-12 px-6 text-center bg-white rounded-3xl border border-dashed border-slate-300">
+              <p class="text-sm font-bold text-slate-700">Chưa có vé nào cho ${TF.escapeHtml(state.userId)}</p>
+              <p class="text-xs text-slate-500 mt-1">Chọn một sự kiện ở trên để đặt vé và nhận vé điện tử QR ngay.</p>
+            </div>
+          `;
+          return;
+        }
+
+        el.myTicketsGrid.innerHTML = state.bookings.map((b) => {
+          const meta = TF.getStatusMeta(b.status);
+          const shortId = `${String(b.bookingId).slice(0, 8)}...${String(b.bookingId).slice(-4)}`;
+          const workerText = b.processedByWorker || 'Đang chờ Worker';
+
+          return `
+            <article class="relative bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden">
+              <div class="h-1.5 w-full bg-gradient-to-r ${meta.stripeClass}"></div>
+
+              <div class="p-5 space-y-3.5">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${meta.badgeClass}">
+                        <span class="w-1.5 h-1.5 rounded-full ${meta.dotClass}"></span>
+                        <span>${TF.escapeHtml(meta.label)}</span>
+                      </span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${b.quantity} vé</span>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900 truncate">${TF.escapeHtml(b.eventName || ('Sự kiện #' + b.eventId))}</h3>
+                  </div>
+
+                  ${b.status === 'Confirmed' ? `
+                    <button type="button" data-open-qr="${TF.escapeHtml(b.bookingId)}"
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                      </svg>
+                      <span>Mở vé QR</span>
+                    </button>
+                  ` : ''}
+                </div>
+
+                <!-- Ticket Perforation Divider -->
+                <div class="relative flex items-center py-1">
+                  <span class="w-5 h-5 rounded-full bg-slate-50 border border-slate-200 -ml-8 shrink-0"></span>
+                  <div class="w-full border-t border-dashed border-slate-300"></div>
+                  <span class="w-5 h-5 rounded-full bg-slate-50 border border-slate-200 -mr-8 shrink-0"></span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div class="flex items-center justify-between sm:justify-start gap-2">
+                    <span class="text-slate-500">Mã đơn:</span>
+                    <code class="font-mono text-slate-800 bg-slate-100 px-2 py-0.5 rounded">${TF.escapeHtml(shortId)}</code>
+                    <button type="button" data-copy-id="${TF.escapeHtml(b.bookingId)}"
+                            class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">Copy</button>
+                  </div>
+                  <div class="flex items-center justify-between sm:justify-end gap-2">
+                    <span class="text-slate-500">Worker:</span>
+                    <code class="font-mono text-[11px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 truncate max-w-[170px]" title="${TF.escapeHtml(workerText)}">${TF.escapeHtml(workerText)}</code>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
+                  <span>${TF.escapeHtml(b.note || '—')}</span>
+                  <span>${TF.escapeHtml(TF.formatDateTime(b.updatedAt || b.createdAt))}</span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        el.myTicketsGrid.querySelectorAll('[data-copy-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            TF.copyToClipboard(btn.getAttribute('data-copy-id'), 'Booking ID');
           });
-        }
-      };
-
-      state.activePollTimer = setTimeout(poll, 1000);
-    }
-
-    el.eventSelect.addEventListener('change', () => {
-      state.selectedEventId = Number(el.eventSelect.value);
-      renderEvents(state.events);
-    });
-
-    el.bookingForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      stopPolling();
-
-      const eventId = Number(el.eventSelect.value);
-      const userId = el.userIdInput.value.trim();
-      const quantity = Number(el.quantityInput.value);
-
-      if (!eventId || !userId || quantity <= 0) {
-        addLog('Vui lòng nhập đầy đủ Event, User ID và Số lượng > 0.', 'warn');
-        return;
-      }
-
-      el.submitBookingBtn.disabled = true;
-      el.submitSpinner.classList.remove('hidden');
-      addLog(`Gửi POST /bookings (EventId=${eventId}, UserId="${userId}", Quantity=${quantity})...`);
-
-      try {
-        const res = await fetch('/bookings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ eventId, userId, quantity })
         });
 
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const errMsg = data.message || data.detail || data.title || `HTTP ${res.status}`;
-          throw new Error(errMsg);
-        }
-
-        addLog(`Nhận 202 Accepted: BookingId=${data.bookingId}, Status=${data.status}. Bắt đầu polling mỗi 1 giây...`, 'info');
-        updateBookingResultBox({
-          bookingId: data.bookingId,
-          status: data.status || 'Pending',
-          message: data.message || 'Yêu cầu đặt vé đã được tiếp nhận.',
-          pollingText: 'Đang chờ kiểm tra (0/15)...',
-          showRecheck: false
+        el.myTicketsGrid.querySelectorAll('[data-open-qr]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const bookingId = btn.getAttribute('data-open-qr');
+            const booking = state.bookings.find((x) => x.bookingId === bookingId);
+            if (booking) openQrModal(booking);
+          });
         });
-
-        el.lookupUserIdInput.value = userId;
-        await loadUserBookings(userId);
-        startPollingBooking(data.bookingId, userId);
-      } catch (err) {
-        addLog(`Đặt vé thất bại: ${err.message}`, 'error');
-        alert(`Không thể gửi yêu cầu đặt vé: ${err.message}`);
-      } finally {
-        el.submitBookingBtn.disabled = false;
-        el.submitSpinner.classList.add('hidden');
       }
-    });
 
-    el.recheckBookingBtn.addEventListener('click', async () => {
-      if (!state.activeBookingId) return;
-      addLog(`Kiểm tra thủ công GET /bookings/${state.activeBookingId}...`);
-      try {
-        const booking = await checkBookingOnce(state.activeBookingId);
-        const level = booking.status === 'Confirmed' ? 'success' : booking.status === 'Rejected' ? 'warn' : 'info';
-        addLog(`Trạng thái hiện tại của đơn ${state.activeBookingId.slice(0, 8)}...: ${booking.status}.`, level);
-        updateBookingResultBox({
-          bookingId: state.activeBookingId,
-          status: booking.status,
-          message: booking.note || `Trạng thái hiện tại: ${booking.status}`,
-          pollingText: booking.status === 'Pending' ? 'Vẫn đang Pending trong hàng đợi' : 'Đã xử lý xong',
-          showRecheck: booking.status === 'Pending'
-        });
-        await Promise.all([
-          loadEvents(),
-          loadUserBookings(el.lookupUserIdInput.value)
-        ]);
-      } catch (err) {
-        addLog(`Lỗi kiểm tra đơn: ${err.message}`, 'error');
-      }
-    });
-
-    el.lookupForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const targetUser = el.lookupUserIdInput.value.trim();
-      addLog(`Tra cứu lịch sử đặt vé của User "${targetUser}"...`);
-      await loadUserBookings(targetUser);
-    });
-
-    el.refreshAllBtn.addEventListener('click', async () => {
-      el.refreshSpinner.classList.remove('hidden');
-      addLog('Đang làm mới toàn bộ dữ liệu sự kiện và lịch sử đặt vé...');
-      await Promise.all([
-        loadEvents(),
-        loadUserBookings(el.lookupUserIdInput.value)
-      ]);
-      if (state.activeBookingId) {
+      async function loadMyTickets() {
         try {
-          const booking = await checkBookingOnce(state.activeBookingId);
-          updateBookingResultBox({
-            bookingId: state.activeBookingId,
-            status: booking.status,
-            message: booking.note || `Trạng thái hiện tại: ${booking.status}`,
-            pollingText: booking.status === 'Pending' ? 'Vẫn đang Pending' : 'Đã xử lý xong',
-            showRecheck: booking.status === 'Pending'
-          });
-        } catch {
-          // Ignore manual recheck error on global refresh
+          const res = await TF.apiRequest(`/users/${encodeURIComponent(state.userId)}/bookings`);
+          state.bookings = Array.isArray(res.data) ? res.data : [];
+          renderMyTickets();
+        } catch (err) {
+          addDemoLog(`Lỗi tải vé của ${state.userId}: ${err.message}`, 'error');
+          el.myTicketsGrid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-rose-600 bg-rose-50 rounded-2xl border border-rose-200">${TF.escapeHtml(err.message)}</div>`;
         }
       }
-      el.refreshSpinner.classList.add('hidden');
-      addLog('Làm mới dữ liệu hoàn tất.', 'success');
-    });
 
-    el.clearLogsBtn.addEventListener('click', () => {
-      state.hasLogs = false;
-      el.activityLogs.innerHTML = '<li class="text-slate-400">Đã xóa nhật ký.</li>';
-      el.activityStatusBar.textContent = 'Hệ thống sẵn sàng.';
-    });
+      function syncModalAvailability() {
+        const ev = state.activeEvent;
+        if (!ev) return;
 
-    // Khởi tạo dữ liệu ban đầu
-    (async () => {
-      addLog('Khởi tạo giao diện Web Client...');
-      await Promise.all([
-        loadEvents(),
-        loadUserBookings(el.lookupUserIdInput.value)
-      ]);
-      addLog('Đã tải xong dữ liệu ban đầu.', 'success');
+        const theme = TF.getEventCoverTheme(ev);
+        const avail = TF.getEventAvailabilityMeta(ev);
+        const total = Math.max(ev.totalTickets, 1);
+        const remainPercent = Math.max(0, Math.min(100, Math.round((ev.availableTickets / total) * 100)));
+
+        el.modalEventCover.className = `relative p-6 text-white bg-gradient-to-br ${theme.gradient}`;
+        el.modalEventIdPill.textContent = `Event #${ev.id}`;
+        el.modalEventStatusPill.className = `px-2.5 py-0.5 rounded-full ${avail.badgeClass}`;
+        el.modalEventStatusPill.textContent = avail.label;
+        el.modalEventName.textContent = ev.name;
+        el.modalEventDescription.textContent = ev.description || 'Sự kiện nổi bật trên TicketFlow.';
+        el.modalEventVenue.textContent = ev.venue;
+        el.modalEventDate.textContent = TF.formatDateTime(ev.eventDate);
+        el.modalTicketsCount.textContent = `${ev.availableTickets} / ${ev.totalTickets}`;
+        el.modalTicketsBar.className = `h-full ${avail.barClass} transition-all duration-300`;
+        el.modalTicketsBar.style.width = `${remainPercent}%`;
+
+        const maxQty = Math.max(1, ev.availableTickets);
+        el.modalQuantityInput.max = String(maxQty);
+        let currentQty = Number(el.modalQuantityInput.value) || 1;
+        if (currentQty < 1) currentQty = 1;
+        if (ev.availableTickets > 0 && currentQty > maxQty) currentQty = maxQty;
+        el.modalQuantityInput.value = String(currentQty);
+
+        const isSoldOut = ev.availableTickets <= 0;
+        el.qtyMinusBtn.disabled = isSoldOut || currentQty <= 1;
+        el.qtyPlusBtn.disabled = isSoldOut || currentQty >= ev.availableTickets;
+        el.modalQuantityInput.disabled = isSoldOut;
+        el.confirmBookingBtn.disabled = isSoldOut;
+        el.confirmBookingLabel.textContent = isSoldOut ? 'Sự kiện đã hết vé' : 'Xác nhận đặt vé';
+      }
+
+      function setIdempotencyKey(newKey) {
+        state.idempotencyKey = newKey || TF.generateUuid();
+        el.modalIdempotencyKey.textContent = state.idempotencyKey;
+      }
+
+      function openBookingModal(eventId) {
+        const ev = state.events.find((e) => e.id === eventId);
+        if (!ev) return;
+
+        stopPolling();
+        state.activeEvent = ev;
+        state.activeBookingId = null;
+        state.activeBookingDetail = null;
+        el.modalQuantityInput.value = '1';
+        el.modalStepperBox.classList.add('hidden');
+        el.modalOpenQrBtn.classList.add('hidden');
+        el.modalRecheckBtn.classList.add('hidden');
+        el.modalDuplicateBadge.classList.add('hidden');
+        el.reuseIdempotencyToggle.checked = false;
+        setIdempotencyKey(TF.generateUuid());
+        syncUserUi();
+        syncModalAvailability();
+
+        el.bookingModal.classList.remove('hidden');
+        addDemoLog(`Mở chi tiết sự kiện #${ev.id}: "${ev.name}" (còn ${ev.availableTickets} vé).`);
+      }
+
+      function closeBookingModal() {
+        stopPolling();
+        el.bookingModal.classList.add('hidden');
+        state.activeEvent = null;
+      }
+
+      function updateStepperUi({ bookingId, correlationId, status, note, worker, isDuplicate, pollingAttempt, maxAttempts, finished }) {
+        el.modalStepperBox.classList.remove('hidden');
+        el.modalDuplicateBadge.classList.toggle('hidden', !isDuplicate);
+        el.stepperBookingId.textContent = bookingId || '—';
+        el.stepperCorrelationId.textContent = correlationId || '—';
+        el.stepperNoteText.textContent = note || '';
+
+        if (worker) {
+          el.stepperWorkerRow.classList.remove('hidden');
+          el.stepperWorkerId.textContent = worker;
+        } else {
+          el.stepperWorkerRow.classList.add('hidden');
+        }
+
+        if (status === 'Confirmed') {
+          el.step2Box.className = 'p-2 rounded-xl border bg-white border-emerald-200 text-emerald-700';
+          el.step2Sub.textContent = 'Đã xử lý';
+          el.step3Box.className = 'p-2 rounded-xl border bg-emerald-50 border-emerald-300 text-emerald-800';
+          el.step3Title.textContent = '3. Confirmed';
+          el.step3Sub.textContent = 'Thành công';
+          el.modalOpenQrBtn.classList.remove('hidden');
+          el.modalRecheckBtn.classList.add('hidden');
+        } else if (status === 'Rejected') {
+          el.step2Box.className = 'p-2 rounded-xl border bg-white border-rose-200 text-rose-700';
+          el.step2Sub.textContent = 'Đã xử lý';
+          el.step3Box.className = 'p-2 rounded-xl border bg-rose-50 border-rose-300 text-rose-800';
+          el.step3Title.textContent = '3. Rejected';
+          el.step3Sub.textContent = 'Bị từ chối';
+          el.modalOpenQrBtn.classList.add('hidden');
+          el.modalRecheckBtn.classList.add('hidden');
+        } else {
+          el.step2Box.className = 'p-2 rounded-xl border bg-amber-50 border-amber-300 text-amber-800';
+          el.step2Sub.textContent = finished ? 'Vẫn Pending' : `Polling (${pollingAttempt || 0}/${maxAttempts || 15})`;
+          el.step3Box.className = 'p-2 rounded-xl border bg-white border-slate-200 text-slate-400';
+          el.step3Title.textContent = '3. Hoàn tất';
+          el.step3Sub.textContent = 'Đang chờ...';
+          el.modalOpenQrBtn.classList.add('hidden');
+          el.modalRecheckBtn.classList.toggle('hidden', !finished);
+        }
+      }
+
+      function stopPolling() {
+        if (state.pollTimer) {
+          clearTimeout(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+
+      function startPollingBooking(bookingId, correlationId, isDuplicate) {
+        stopPolling();
+        const maxAttempts = 15;
+        let attempt = 0;
+
+        const poll = async () => {
+          attempt += 1;
+          try {
+            const res = await TF.apiRequest(`/bookings/${encodeURIComponent(bookingId)}`);
+            const b = res.data;
+            state.activeBookingDetail = b;
+
+            if (b.status !== 'Pending') {
+              const level = b.status === 'Confirmed' ? 'success' : 'warn';
+              addDemoLog(
+                `GET /bookings/${bookingId.slice(0, 8)}... → ${b.status}`,
+                level,
+                `Worker=${b.processedByWorker || 'N/A'} | CorrelationId=${b.correlationId || correlationId} | Note=${b.note || '-'}`
+              );
+              updateStepperUi({
+                bookingId,
+                correlationId: b.correlationId || correlationId,
+                status: b.status,
+                note: b.note,
+                worker: b.processedByWorker,
+                isDuplicate,
+                finished: true
+              });
+              TF.showToast(
+                b.status === 'Confirmed' ? 'Đặt vé thành công! Vé QR đã sẵn sàng.' : `Đơn bị từ chối: ${b.note}`,
+                b.status === 'Confirmed' ? 'success' : 'warn'
+              );
+              await Promise.all([loadEvents(), loadMyTickets()]);
+              return;
+            }
+
+            if (attempt >= maxAttempts) {
+              addDemoLog(
+                `Hết ${maxAttempts}s polling: đơn ${bookingId.slice(0, 8)}... vẫn đang Pending (có thể BookingWorker đang tắt).`,
+                'warn',
+                `CorrelationId=${correlationId}`
+              );
+              updateStepperUi({
+                bookingId,
+                correlationId,
+                status: 'Pending',
+                note: 'Đơn đang nằm an toàn trong hàng đợi RabbitMQ. Hãy bật BookingWorker rồi bấm "Kiểm tra lại ngay".',
+                isDuplicate,
+                pollingAttempt: attempt,
+                maxAttempts,
+                finished: true
+              });
+              await loadMyTickets();
+              return;
+            }
+
+            updateStepperUi({
+              bookingId,
+              correlationId,
+              status: 'Pending',
+              note: b.note || 'Đang chờ BookingWorker xử lý từ RabbitMQ...',
+              isDuplicate,
+              pollingAttempt: attempt,
+              maxAttempts,
+              finished: false
+            });
+            state.pollTimer = setTimeout(poll, 1000);
+          } catch (err) {
+            addDemoLog(`Lỗi polling GET /bookings/${bookingId.slice(0, 8)}...: ${err.message}`, 'error');
+            updateStepperUi({
+              bookingId,
+              correlationId,
+              status: 'Pending',
+              note: `Lỗi khi kiểm tra trạng thái: ${err.message}`,
+              isDuplicate,
+              finished: true
+            });
+          }
+        };
+
+        state.pollTimer = setTimeout(poll, 1000);
+      }
+
+      async function submitBooking() {
+        const ev = state.activeEvent;
+        if (!ev) return;
+
+        const qty = Number(el.modalQuantityInput.value);
+        if (!Number.isInteger(qty) || qty < 1) {
+          TF.showToast('Số lượng vé phải >= 1.', 'warn');
+          return;
+        }
+        if (ev.availableTickets > 0 && qty > ev.availableTickets) {
+          TF.showToast(`Chỉ còn ${ev.availableTickets} vé cho sự kiện này.`, 'warn');
+          return;
+        }
+
+        const keyToSend = state.idempotencyKey;
+        const reqCorrelationId = TF.generateUuid().replace(/-/g, '');
+
+        el.confirmBookingBtn.disabled = true;
+        el.confirmBookingSpinner.classList.remove('hidden');
+        addDemoLog(
+          `POST /bookings (EventId=${ev.id}, UserId="${state.userId}", Qty=${qty})`,
+          'info',
+          `X-Correlation-Id=${reqCorrelationId} | Idempotency-Key=${keyToSend}`
+        );
+
+        try {
+          const res = await TF.apiRequest('/bookings', {
+            method: 'POST',
+            correlationId: reqCorrelationId,
+            headers: {
+              'Idempotency-Key': keyToSend
+            },
+            body: {
+              eventId: ev.id,
+              userId: state.userId,
+              quantity: qty
+            }
+          });
+
+          const data = res.data;
+          state.activeBookingId = data.bookingId;
+          const isDup = Boolean(data.isDuplicate);
+
+          addDemoLog(
+            `Nhận ${res.status} Accepted: BookingId=${data.bookingId} (${isDup ? 'IDEMPOTENT REPLAY' : 'NEW'})`,
+            isDup ? 'warn' : 'success',
+            `CorrelationId=${data.correlationId || res.correlationId} | Status=${data.status}`
+          );
+
+          if (isDup) {
+            TF.showToast('Idempotency-Key trùng khớp — trả về đơn đã tạo trước đó!', 'info', 4000);
+          }
+
+          updateStepperUi({
+            bookingId: data.bookingId,
+            correlationId: data.correlationId || res.correlationId,
+            status: data.status || 'Pending',
+            note: data.message,
+            isDuplicate: isDup,
+            pollingAttempt: 0,
+            maxAttempts: 15,
+            finished: false
+          });
+
+          if (!el.reuseIdempotencyToggle.checked) {
+            setIdempotencyKey(TF.generateUuid());
+          }
+
+          await loadMyTickets();
+
+          if (data.status && data.status !== 'Pending') {
+            const detailRes = await TF.apiRequest(`/bookings/${encodeURIComponent(data.bookingId)}`);
+            state.activeBookingDetail = detailRes.data;
+            updateStepperUi({
+              bookingId: detailRes.data.bookingId,
+              correlationId: detailRes.data.correlationId || data.correlationId,
+              status: detailRes.data.status,
+              note: detailRes.data.note,
+              worker: detailRes.data.processedByWorker,
+              isDuplicate: isDup,
+              finished: true
+            });
+          } else {
+            startPollingBooking(data.bookingId, data.correlationId || res.correlationId, isDup);
+          }
+        } catch (err) {
+          addDemoLog(`POST /bookings thất bại: ${err.message}`, 'error', `CorrelationId=${err.correlationId || reqCorrelationId}`);
+          TF.showToast(`Đặt vé thất bại: ${err.message}`, 'error');
+        } finally {
+          el.confirmBookingSpinner.classList.add('hidden');
+          syncModalAvailability();
+        }
+      }
+
+      function openQrModal(booking) {
+        el.qrEventName.textContent = booking.eventName || `Sự kiện #${booking.eventId}`;
+        el.qrBookingIdText.textContent = booking.bookingId;
+        el.qrUserId.textContent = booking.userId;
+        el.qrQuantity.textContent = `${booking.quantity} vé`;
+        el.qrWorker.textContent = booking.processedByWorker || 'N/A';
+        el.qrUpdatedAt.textContent = TF.formatDateTime(booking.updatedAt || booking.createdAt);
+
+        el.qrCodeContainer.innerHTML = '';
+        if (typeof window.QRCode === 'function') {
+          new window.QRCode(el.qrCodeContainer, {
+            text: String(booking.bookingId),
+            width: 180,
+            height: 180,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: window.QRCode.CorrectLevel.M
+          });
+        } else {
+          el.qrCodeContainer.innerHTML = `<div class="p-4 text-xs font-mono text-slate-600">${TF.escapeHtml(booking.bookingId)}</div>`;
+        }
+
+        el.qrModal.classList.remove('hidden');
+      }
+
+      // Event Listeners
+      function handleSearchChange(val) {
+        state.search = val;
+        el.searchInput.value = val;
+        el.mobileSearchInput.value = val;
+        el.clearSearchBtn.classList.toggle('hidden', !val);
+        renderEvents();
+      }
+
+      el.searchInput.addEventListener('input', (e) => handleSearchChange(e.target.value));
+      el.mobileSearchInput.addEventListener('input', (e) => handleSearchChange(e.target.value));
+      el.clearSearchBtn.addEventListener('click', () => handleSearchChange(''));
+
+      document.querySelectorAll('[data-nav-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-nav-tab');
+          document.querySelectorAll('[data-nav-tab]').forEach((b) => {
+            const active = b.getAttribute('data-nav-tab') === tab;
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('text-indigo-700', active);
+            b.classList.toggle('shadow-sm', active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+          const target = tab === 'my-tickets' ? el.myTicketsSection : el.discoverSection;
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      document.querySelectorAll('.filter-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.filter = pill.getAttribute('data-filter');
+          document.querySelectorAll('.filter-pill').forEach((p) => {
+            const active = p.getAttribute('data-filter') === state.filter;
+            p.className = active
+              ? 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-sm'
+              : 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          renderEvents();
+        });
+      });
+
+      el.sortSelect.addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        renderEvents();
+      });
+
+      el.refreshEventsBtn.addEventListener('click', () => {
+        loadEvents();
+        refreshHealth();
+      });
+      el.refreshMyTicketsBtn.addEventListener('click', () => loadMyTickets());
+
+      // Popovers
+      el.healthPillBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        el.toolsDropdown.classList.add('hidden');
+        el.healthPopover.classList.toggle('hidden');
+      });
+      el.recheckHealthBtn.addEventListener('click', () => refreshHealth());
+
+      el.toolsMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        el.healthPopover.classList.add('hidden');
+        el.toolsDropdown.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!el.healthPopover.contains(e.target) && e.target !== el.healthPillBtn) {
+          el.healthPopover.classList.add('hidden');
+        }
+        if (!el.toolsDropdown.contains(e.target) && e.target !== el.toolsMenuBtn) {
+          el.toolsDropdown.classList.add('hidden');
+        }
+      });
+
+      // Booking Modal Controls
+      el.closeBookingModalBtn.addEventListener('click', closeBookingModal);
+      el.bookingModal.addEventListener('click', (e) => {
+        if (e.target === el.bookingModal) closeBookingModal();
+      });
+
+      el.qtyMinusBtn.addEventListener('click', () => {
+        const val = Math.max(1, (Number(el.modalQuantityInput.value) || 1) - 1);
+        el.modalQuantityInput.value = String(val);
+        syncModalAvailability();
+      });
+
+      el.qtyPlusBtn.addEventListener('click', () => {
+        const max = state.activeEvent ? Math.max(1, state.activeEvent.availableTickets) : 99;
+        const val = Math.min(max, (Number(el.modalQuantityInput.value) || 1) + 1);
+        el.modalQuantityInput.value = String(val);
+        syncModalAvailability();
+      });
+
+      el.modalQuantityInput.addEventListener('change', () => syncModalAvailability());
+      el.regenIdempotencyBtn.addEventListener('click', () => {
+        setIdempotencyKey(TF.generateUuid());
+        TF.showToast('Đã tạo Idempotency-Key mới.', 'info', 2000);
+      });
+      el.copyIdempotencyBtn.addEventListener('click', () => {
+        TF.copyToClipboard(state.idempotencyKey, 'Idempotency-Key');
+      });
+      el.confirmBookingBtn.addEventListener('click', submitBooking);
+
+      el.modalRecheckBtn.addEventListener('click', async () => {
+        if (!state.activeBookingId) return;
+        try {
+          const res = await TF.apiRequest(`/bookings/${encodeURIComponent(state.activeBookingId)}`);
+          const b = res.data;
+          state.activeBookingDetail = b;
+          updateStepperUi({
+            bookingId: b.bookingId,
+            correlationId: b.correlationId,
+            status: b.status,
+            note: b.note,
+            worker: b.processedByWorker,
+            finished: true
+          });
+          addDemoLog(`Kiểm tra thủ công GET /bookings/${b.bookingId.slice(0, 8)}... → ${b.status}`, b.status === 'Confirmed' ? 'success' : 'info');
+          if (b.status !== 'Pending') {
+            await Promise.all([loadEvents(), loadMyTickets()]);
+          }
+        } catch (err) {
+          TF.showToast(`Lỗi kiểm tra lại: ${err.message}`, 'error');
+        }
+      });
+
+      el.modalOpenQrBtn.addEventListener('click', () => {
+        if (state.activeBookingDetail) openQrModal(state.activeBookingDetail);
+      });
+
+      // User Modal Controls
+      function openUserModal() {
+        el.switchUserInput.value = state.userId;
+        el.userModal.classList.remove('hidden');
+        setTimeout(() => el.switchUserInput.focus(), 50);
+      }
+
+      function closeUserModal() {
+        el.userModal.classList.add('hidden');
+      }
+
+      el.openUserModalBtn.addEventListener('click', openUserModal);
+      el.switchUserQuickBtn.addEventListener('click', openUserModal);
+      el.closeUserModalBtn.addEventListener('click', closeUserModal);
+      el.cancelUserModalBtn.addEventListener('click', closeUserModal);
+      document.querySelectorAll('.quick-user-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.switchUserInput.value = btn.getAttribute('data-quick-user');
+        });
+      });
+      el.switchUserForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nextUser = el.switchUserInput.value.trim();
+        if (!nextUser) return;
+        state.userId = TF.setCurrentUserId(nextUser);
+        syncUserUi();
+        closeUserModal();
+        TF.showToast(`Đã chuyển sang tài khoản ${state.userId}`, 'success');
+        addDemoLog(`Đổi User ID hiện tại → "${state.userId}".`);
+        await loadMyTickets();
+      });
+
+      // QR Modal Controls
+      el.closeQrModalBtn.addEventListener('click', () => el.qrModal.classList.add('hidden'));
+      el.qrModal.addEventListener('click', (e) => {
+        if (e.target === el.qrModal) el.qrModal.classList.add('hidden');
+      });
+      el.printTicketBtn.addEventListener('click', () => window.print());
+      el.downloadQrBtn.addEventListener('click', () => {
+        const canvas = el.qrCodeContainer.querySelector('canvas');
+        const img = el.qrCodeContainer.querySelector('img');
+        const dataUrl = canvas ? canvas.toDataURL('image/png') : img ? img.src : null;
+        if (!dataUrl) {
+          TF.showToast('Không tìm thấy hình QR để tải.', 'warn');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `ticket-${el.qrBookingIdText.textContent.slice(0, 8)}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+
+      // Demo Log Drawer
+      el.demoDrawerToggleBtn.addEventListener('click', () => {
+        el.demoLogDrawer.classList.toggle('hidden');
+      });
+      el.closeDemoDrawerBtn.addEventListener('click', () => {
+        el.demoLogDrawer.classList.add('hidden');
+      });
+      el.clearDemoLogsBtn.addEventListener('click', () => {
+        state.logs = [];
+        el.demoLogCountBadge.textContent = '0';
+        el.demoLogsList.innerHTML = '<li class="text-slate-500">Đã xóa nhật ký.</li>';
+      });
+
+      // Init
+      (async function init() {
+        syncUserUi();
+        addDemoLog('Khởi động TicketFlow Customer Portal...');
+        await Promise.all([refreshHealth(), loadEvents(), loadMyTickets()]);
+        addDemoLog('Tải dữ liệu ban đầu hoàn tất.', 'success');
+        setInterval(refreshHealth, 15000);
+      })();
     })();
   </script>
 </body>
 </html>
-
