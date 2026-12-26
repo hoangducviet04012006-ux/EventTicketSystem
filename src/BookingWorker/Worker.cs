@@ -15,16 +15,19 @@ public class Worker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly RabbitMqOptions _options;
+    private readonly string _workerId;
     private readonly ILogger<Worker> _logger;
 
     public Worker(
         IServiceScopeFactory scopeFactory,
         IOptions<RabbitMqOptions> options,
+        IOptions<WorkerOptions> workerOptions,
         ILogger<Worker> logger)
     {
         _scopeFactory = scopeFactory;
         _options = options.Value;
         _options.Validate();
+        _workerId = workerOptions.Value.ResolveWorkerId();
         _logger = logger;
     }
 
@@ -83,7 +86,8 @@ public class Worker : BackgroundService
                     cancellationToken: stoppingToken);
 
                 _logger.LogInformation(
-                    "Kết nối RabbitMQ thành công. BookingWorker đang lắng nghe queue '{QueueName}' (DLQ='{DeadLetterQueue}', MaxRetryCount={MaxRetryCount})...",
+                    "Kết nối RabbitMQ thành công. BookingWorker [{WorkerId}] đang lắng nghe queue '{QueueName}' (DLQ='{DeadLetterQueue}', MaxRetryCount={MaxRetryCount})...",
+                    _workerId,
                     _options.QueueName,
                     _options.DeadLetterQueue,
                     _options.MaxRetryCount);
@@ -188,12 +192,14 @@ public class Worker : BackgroundService
         using var messageScope = _logger.BeginScope(new Dictionary<string, object>
         {
             ["CorrelationId"] = effectiveCorrelationId ?? "none",
-            ["BookingId"] = message.BookingId
+            ["BookingId"] = message.BookingId,
+            ["WorkerId"] = _workerId
         });
 
         var retryCount = GetRetryCount(ea.BasicProperties);
         _logger.LogInformation(
-            "Nhận message xử lý đặt vé: DeliveryTag={DeliveryTag}, BookingId={BookingId}, EventId={EventId}, UserId={UserId}, Quantity={Quantity}, CorrelationId={CorrelationId}, RetryCount={RetryCount}",
+            "Worker [{WorkerId}] nhận message xử lý đặt vé: DeliveryTag={DeliveryTag}, BookingId={BookingId}, EventId={EventId}, UserId={UserId}, Quantity={Quantity}, CorrelationId={CorrelationId}, RetryCount={RetryCount}",
+            _workerId,
             ea.DeliveryTag,
             message.BookingId,
             message.EventId,
@@ -212,7 +218,7 @@ public class Worker : BackgroundService
             var bookings = await dbContext.Bookings
                 .FromSqlInterpolated(
                     $"""
-                    SELECT "Id", "EventId", "UserId", "Quantity", "Status", "Note", "CorrelationId", "CreatedAt", "UpdatedAt"
+                    SELECT "Id", "EventId", "UserId", "Quantity", "Status", "Note", "IdempotencyKey", "CorrelationId", "ProcessedByWorker", "CreatedAt", "UpdatedAt"
                     FROM "Bookings"
                     WHERE "Id" = {message.BookingId}
                     FOR UPDATE
@@ -245,6 +251,8 @@ public class Worker : BackgroundService
             {
                 booking.CorrelationId = effectiveCorrelationId;
             }
+
+            booking.ProcessedByWorker = _workerId;
 
             if (message.Quantity <= 0)
             {
@@ -299,7 +307,8 @@ public class Worker : BackgroundService
             await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
 
             _logger.LogInformation(
-                "Đã commit transaction và BasicAck cho BookingId={BookingId} (Status={Status}, CorrelationId={CorrelationId}).",
+                "Worker [{WorkerId}] đã commit transaction và BasicAck cho BookingId={BookingId} (Status={Status}, CorrelationId={CorrelationId}).",
+                _workerId,
                 message.BookingId,
                 booking.Status,
                 effectiveCorrelationId);

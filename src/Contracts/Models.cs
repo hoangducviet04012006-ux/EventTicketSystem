@@ -32,7 +32,9 @@ public class Booking
     public int Quantity { get; set; }
     public BookingStatus Status { get; set; } = BookingStatus.Pending;
     public string? Note { get; set; }
+    public string? IdempotencyKey { get; set; }
     public string? CorrelationId { get; set; }
+    public string? ProcessedByWorker { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 }
@@ -50,7 +52,27 @@ public record CreateBookingResponse(
     Guid BookingId,
     BookingStatus Status,
     string Message,
-    string? CorrelationId = null);
+    string? CorrelationId = null,
+    string? IdempotencyKey = null,
+    bool IsDuplicate = false);
+
+public record CreateEventRequest(
+    string Name,
+    string? Description,
+    string? Venue,
+    string? Location,
+    DateTime EventDate,
+    int TotalTickets);
+
+public record UpdateEventRequest(
+    string? Name = null,
+    string? Description = null,
+    string? Venue = null,
+    string? Location = null,
+    DateTime? EventDate = null,
+    int? TotalTickets = null,
+    int? AvailableTickets = null,
+    int? AddTickets = null);
 
 public record EventDto(
     int Id,
@@ -59,7 +81,8 @@ public record EventDto(
     string Venue,
     DateTime EventDate,
     int TotalTickets,
-    int AvailableTickets);
+    int AvailableTickets,
+    DateTime CreatedAt);
 
 public record BookingDto(
     Guid BookingId,
@@ -70,7 +93,24 @@ public record BookingDto(
     BookingStatus Status,
     string? Note,
     DateTime CreatedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    string? CorrelationId = null,
+    string? IdempotencyKey = null,
+    string? ProcessedByWorker = null);
+
+public record HealthCheckDetails(
+    bool DatabaseConnected,
+    bool RabbitmqConnected,
+    string QueueName,
+    string DeadLetterQueue,
+    string? Error = null);
+
+public record HealthCheckResponse(
+    string Status,
+    string Database,
+    string Rabbitmq,
+    DateTime Timestamp,
+    HealthCheckDetails? Details = null);
 
 public class RabbitMqOptions
 {
@@ -106,8 +146,23 @@ public class RabbitMqOptions
     }
 }
 
+public class WorkerOptions
+{
+    public const string SectionName = "Worker";
+
+    public string? InstanceName { get; set; }
+
+    public string ResolveWorkerId()
+    {
+        var raw = string.IsNullOrWhiteSpace(InstanceName)
+            ? $"{Environment.MachineName}-PID{Environment.ProcessId}"
+            : $"{InstanceName.Trim()}@{Environment.MachineName}";
+
+        return raw.Length <= 150 ? raw : raw[..150];
+    }
+}
+
 public static class MessagingJsonOptions
 {
     public static readonly JsonSerializerOptions Default = new(JsonSerializerDefaults.Web);
 }
-

@@ -21,6 +21,10 @@ builder.Services
     })
     .ValidateOnStart();
 
+builder.Services
+    .AddOptions<WorkerOptions>()
+    .Bind(builder.Configuration.GetSection(WorkerOptions.SectionName));
+
 builder.Services.AddDbContext<TicketDbContext>(options =>
     options.UseNpgsql(connectionString));
 

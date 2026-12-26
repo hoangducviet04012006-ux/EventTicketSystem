@@ -10,6 +10,7 @@ public interface IRabbitMqPublisher
 {
     Task InitializeQueueAsync(CancellationToken cancellationToken = default);
     Task PublishBookingRequestedAsync(BookingRequestedMessage message, CancellationToken cancellationToken = default);
+    Task<(bool IsHealthy, string? Error)> CheckHealthAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class RabbitMqPublisher : IRabbitMqPublisher, IAsyncDisposable
@@ -34,7 +35,8 @@ public sealed class RabbitMqPublisher : IRabbitMqPublisher, IAsyncDisposable
             HostName = _options.HostName,
             Port = _options.Port,
             UserName = _options.UserName,
-            Password = _options.Password
+            Password = _options.Password,
+            RequestedConnectionTimeout = TimeSpan.FromSeconds(5)
         };
     }
 
@@ -48,6 +50,39 @@ public sealed class RabbitMqPublisher : IRabbitMqPublisher, IAsyncDisposable
         finally
         {
             _channelLock.Release();
+        }
+    }
+
+    public async Task<(bool IsHealthy, string? Error)> CheckHealthAsync(CancellationToken cancellationToken = default)
+    {
+        if (_disposed)
+            return (false, "RabbitMqPublisher has been disposed.");
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(3));
+
+        try
+        {
+            if (!await _channelLock.WaitAsync(TimeSpan.FromSeconds(2), timeoutCts.Token))
+            {
+                return (false, "Timeout acquiring RabbitMQ connection lock.");
+            }
+
+            try
+            {
+                var channel = await EnsureChannelAsync(timeoutCts.Token);
+                return channel.IsOpen && _connection is { IsOpen: true }
+                    ? (true, null)
+                    : (false, "RabbitMQ connection or channel is not open.");
+            }
+            finally
+            {
+                _channelLock.Release();
+            }
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
         }
     }
 
@@ -175,4 +210,3 @@ public sealed class RabbitMqPublisher : IRabbitMqPublisher, IAsyncDisposable
         }
     }
 }
-
