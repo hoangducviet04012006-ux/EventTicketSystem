@@ -32,15 +32,25 @@ public class Booking
     public int Quantity { get; set; }
     public BookingStatus Status { get; set; } = BookingStatus.Pending;
     public string? Note { get; set; }
+    public string? CorrelationId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 }
 
 public record CreateBookingRequest(int EventId, string UserId, int Quantity);
 
-public record BookingRequestedMessage(Guid BookingId, int EventId, string UserId, int Quantity);
+public record BookingRequestedMessage(
+    Guid BookingId,
+    int EventId,
+    string UserId,
+    int Quantity,
+    string? CorrelationId = null);
 
-public record CreateBookingResponse(Guid BookingId, BookingStatus Status, string Message);
+public record CreateBookingResponse(
+    Guid BookingId,
+    BookingStatus Status,
+    string Message,
+    string? CorrelationId = null);
 
 public record EventDto(
     int Id,
@@ -71,6 +81,9 @@ public class RabbitMqOptions
     public string UserName { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string QueueName { get; set; } = string.Empty;
+    public string DeadLetterExchange { get; set; } = string.Empty;
+    public string DeadLetterQueue { get; set; } = string.Empty;
+    public int MaxRetryCount { get; set; } = -1;
 
     public void Validate()
     {
@@ -84,6 +97,12 @@ public class RabbitMqOptions
             throw new InvalidOperationException("Cấu hình 'RabbitMq:Password' chưa được thiết lập.");
         if (string.IsNullOrWhiteSpace(QueueName))
             throw new InvalidOperationException("Cấu hình 'RabbitMq:QueueName' chưa được thiết lập.");
+        if (string.IsNullOrWhiteSpace(DeadLetterExchange))
+            throw new InvalidOperationException("Cấu hình 'RabbitMq:DeadLetterExchange' chưa được thiết lập.");
+        if (string.IsNullOrWhiteSpace(DeadLetterQueue))
+            throw new InvalidOperationException("Cấu hình 'RabbitMq:DeadLetterQueue' chưa được thiết lập.");
+        if (MaxRetryCount < 0)
+            throw new InvalidOperationException("Cấu hình 'RabbitMq:MaxRetryCount' phải >= 0.");
     }
 }
 

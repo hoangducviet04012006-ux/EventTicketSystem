@@ -45,11 +45,13 @@ public class TicketDbContext(DbContextOptions<TicketDbContext> options) : DbCont
                 .HasMaxLength(32)
                 .IsRequired();
             entity.Property(b => b.Note).HasMaxLength(500);
+            entity.Property(b => b.CorrelationId).HasMaxLength(128);
             entity.Property(b => b.CreatedAt).IsRequired();
 
             entity.HasIndex(b => b.UserId);
             entity.HasIndex(b => b.EventId);
             entity.HasIndex(b => b.Status);
+            entity.HasIndex(b => b.CorrelationId);
 
             entity.HasOne(b => b.Event)
                 .WithMany()

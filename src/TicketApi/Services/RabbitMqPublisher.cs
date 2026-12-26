@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Contracts;
+using Contracts.Messaging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 
@@ -60,8 +61,17 @@ public sealed class RabbitMqPublisher : IRabbitMqPublisher, IAsyncDisposable
             DeliveryMode = DeliveryModes.Persistent,
             ContentType = "application/json",
             MessageId = message.BookingId.ToString(),
+            CorrelationId = message.CorrelationId,
             Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds())
         };
+
+        if (!string.IsNullOrWhiteSpace(message.CorrelationId))
+        {
+            properties.Headers = new Dictionary<string, object?>
+            {
+                [RabbitMqTopology.CorrelationIdHeader] = message.CorrelationId
+            };
+        }
 
         await _channelLock.WaitAsync(cancellationToken);
         try
@@ -76,12 +86,13 @@ public sealed class RabbitMqPublisher : IRabbitMqPublisher, IAsyncDisposable
                 cancellationToken: cancellationToken);
 
             _logger.LogInformation(
-                "Đã publish message lên RabbitMQ queue '{QueueName}': BookingId={BookingId}, EventId={EventId}, UserId={UserId}, Quantity={Quantity}",
+                "Đã publish message lên RabbitMQ queue '{QueueName}': BookingId={BookingId}, EventId={EventId}, UserId={UserId}, Quantity={Quantity}, CorrelationId={CorrelationId}",
                 _options.QueueName,
                 message.BookingId,
                 message.EventId,
                 message.UserId,
-                message.Quantity);
+                message.Quantity,
+                message.CorrelationId);
         }
         finally
         {
@@ -124,17 +135,13 @@ public sealed class RabbitMqPublisher : IRabbitMqPublisher, IAsyncDisposable
             }
 
             _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
-            await _channel.QueueDeclareAsync(
-                queue: _options.QueueName,
-                durable: true,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null,
-                cancellationToken: cancellationToken);
+            await RabbitMqTopology.DeclareBookingQueuesAsync(_channel, _options, cancellationToken);
 
             _logger.LogInformation(
-                "Đã khai báo RabbitMQ queue '{QueueName}' (durable: true).",
-                _options.QueueName);
+                "Đã khai báo RabbitMQ queue '{QueueName}' (durable: true, DLX='{DeadLetterExchange}', DLQ='{DeadLetterQueue}').",
+                _options.QueueName,
+                _options.DeadLetterExchange,
+                _options.DeadLetterQueue);
         }
 
         return _channel;

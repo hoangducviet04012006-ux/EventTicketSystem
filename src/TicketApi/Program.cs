@@ -4,6 +4,7 @@ using Contracts.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using TicketApi.Data;
+using TicketApi.Middleware;
 using TicketApi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,6 +62,8 @@ catch (Exception ex)
         "Chưa thể kết nối RabbitMQ lúc khởi động API. API vẫn chạy và sẽ tự kết nối lại khi nhận request POST /bookings.");
 }
 
+app.UseMiddleware<CorrelationIdMiddleware>();
+
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
@@ -117,16 +120,20 @@ app.MapGet("/events/{id:int}", async (int id, TicketDbContext db, CancellationTo
 
 app.MapPost("/bookings", async (
     CreateBookingRequest request,
+    HttpContext httpContext,
     TicketDbContext db,
     IRabbitMqPublisher publisher,
     ILogger<Program> logger,
     CancellationToken ct) =>
 {
+    var correlationId = httpContext.GetCorrelationId();
+
     logger.LogInformation(
-        "Nhận request đặt vé: EventId={EventId}, UserId={UserId}, Quantity={Quantity}",
+        "Nhận request đặt vé: EventId={EventId}, UserId={UserId}, Quantity={Quantity}, CorrelationId={CorrelationId}",
         request.EventId,
         request.UserId,
-        request.Quantity);
+        request.Quantity,
+        correlationId);
 
     if (request.Quantity <= 0)
     {
@@ -158,6 +165,7 @@ app.MapPost("/bookings", async (
         Quantity = request.Quantity,
         Status = BookingStatus.Pending,
         Note = "Đang chờ xử lý trong hàng đợi",
+        CorrelationId = correlationId,
         CreatedAt = DateTime.UtcNow
     };
 
@@ -165,15 +173,17 @@ app.MapPost("/bookings", async (
     await db.SaveChangesAsync(ct);
 
     logger.LogInformation(
-        "Đã lưu đơn đặt vé vào PostgreSQL: BookingId={BookingId}, Status={Status}",
+        "Đã lưu đơn đặt vé vào PostgreSQL: BookingId={BookingId}, Status={Status}, CorrelationId={CorrelationId}",
         booking.Id,
-        booking.Status);
+        booking.Status,
+        correlationId);
 
     var message = new BookingRequestedMessage(
         booking.Id,
         booking.EventId,
         booking.UserId,
-        booking.Quantity);
+        booking.Quantity,
+        correlationId);
 
     try
     {
@@ -208,7 +218,8 @@ app.MapPost("/bookings", async (
     var response = new CreateBookingResponse(
         booking.Id,
         BookingStatus.Pending,
-        "Yêu cầu đặt vé đã được tiếp nhận và đưa vào hàng đợi xử lý.");
+        "Yêu cầu đặt vé đã được tiếp nhận và đưa vào hàng đợi xử lý.",
+        correlationId);
 
     return Results.Accepted($"/bookings/{booking.Id}", response);
 })
