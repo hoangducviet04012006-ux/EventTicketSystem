@@ -86,9 +86,10 @@ public class Worker : BackgroundService
                     cancellationToken: stoppingToken);
 
                 _logger.LogInformation(
-                    "Kết nối RabbitMQ thành công. BookingWorker [{WorkerId}] đang lắng nghe queue '{QueueName}' (DLQ='{DeadLetterQueue}', MaxRetryCount={MaxRetryCount})...",
+                    "Kết nối RabbitMQ thành công. BookingWorker [{WorkerId}] đang lắng nghe queue '{QueueName}' (StatusExchange='{StatusExchange}', DLQ='{DeadLetterQueue}', MaxRetryCount={MaxRetryCount})...",
                     _workerId,
                     _options.QueueName,
+                    _options.StatusExchange,
                     _options.DeadLetterQueue,
                     _options.MaxRetryCount);
 
@@ -163,10 +164,9 @@ public class Worker : BackgroundService
         {
             _logger.LogError(
                 jsonEx,
-                "Lỗi không thể phục hồi: Message DeliveryTag={DeliveryTag} có JSON không hợp lệ. Gửi BasicNack(requeue: false) để chuyển sang DLQ '{DeadLetterQueue}'. Payload={Payload}",
+                "Lỗi không thể phục hồi: Message DeliveryTag={DeliveryTag} có JSON không hợp lệ. Gửi BasicNack(requeue: false) để chuyển sang DLQ '{DeadLetterQueue}'.",
                 ea.DeliveryTag,
-                _options.DeadLetterQueue,
-                rawPayload);
+                _options.DeadLetterQueue);
             await SafeNackAsync(channel, ea.DeliveryTag, requeue: false);
             return;
         }
@@ -177,10 +177,9 @@ public class Worker : BackgroundService
             || string.IsNullOrWhiteSpace(message.UserId))
         {
             _logger.LogError(
-                "Lỗi không thể phục hồi: Payload không hợp lệ (DeliveryTag={DeliveryTag}). Gửi BasicNack(requeue: false) để chuyển sang DLQ '{DeadLetterQueue}'. Payload={Payload}",
+                "Lỗi không thể phục hồi: Payload không hợp lệ (DeliveryTag={DeliveryTag}). Gửi BasicNack(requeue: false) để chuyển sang DLQ '{DeadLetterQueue}'.",
                 ea.DeliveryTag,
-                _options.DeadLetterQueue,
-                rawPayload);
+                _options.DeadLetterQueue);
             await SafeNackAsync(channel, ea.DeliveryTag, requeue: false);
             return;
         }
@@ -197,16 +196,6 @@ public class Worker : BackgroundService
         });
 
         var retryCount = GetRetryCount(ea.BasicProperties);
-        _logger.LogInformation(
-            "Worker [{WorkerId}] nhận message xử lý đặt vé: DeliveryTag={DeliveryTag}, BookingId={BookingId}, EventId={EventId}, UserId={UserId}, Quantity={Quantity}, CorrelationId={CorrelationId}, RetryCount={RetryCount}",
-            _workerId,
-            ea.DeliveryTag,
-            message.BookingId,
-            message.EventId,
-            message.UserId,
-            message.Quantity,
-            effectiveCorrelationId,
-            retryCount);
 
         try
         {
@@ -218,7 +207,7 @@ public class Worker : BackgroundService
             var bookings = await dbContext.Bookings
                 .FromSqlInterpolated(
                     $"""
-                    SELECT "Id", "EventId", "UserId", "Quantity", "Status", "Note", "IdempotencyKey", "CorrelationId", "ProcessedByWorker", "CreatedAt", "UpdatedAt"
+                    SELECT *
                     FROM "Bookings"
                     WHERE "Id" = {message.BookingId}
                     FOR UPDATE
@@ -228,9 +217,7 @@ public class Worker : BackgroundService
 
             if (booking is null)
             {
-                _logger.LogWarning(
-                    "Không tìm thấy BookingId={BookingId} trong PostgreSQL. Bỏ qua và BasicAck.",
-                    message.BookingId);
+                _logger.LogWarning("Không tìm thấy BookingId={BookingId} trong PostgreSQL. Bỏ qua và BasicAck.", message.BookingId);
                 await transaction.RollbackAsync(stoppingToken);
                 await SafeAckAsync(channel, ea.DeliveryTag, stoppingToken);
                 return;
@@ -238,90 +225,257 @@ public class Worker : BackgroundService
 
             if (booking.Status != BookingStatus.Pending)
             {
-                _logger.LogInformation(
-                    "BookingId={BookingId} đang ở trạng thái {Status} (không phải Pending). Bỏ qua xử lý lặp (idempotent) và BasicAck.",
-                    message.BookingId,
-                    booking.Status);
+                _logger.LogInformation("BookingId={BookingId} đã ở trạng thái {Status}. Bỏ qua idempotent và BasicAck.", message.BookingId, booking.Status);
                 await transaction.RollbackAsync(stoppingToken);
                 await SafeAckAsync(channel, ea.DeliveryTag, stoppingToken);
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(booking.CorrelationId) && !string.IsNullOrWhiteSpace(effectiveCorrelationId))
-            {
                 booking.CorrelationId = effectiveCorrelationId;
-            }
 
             booking.ProcessedByWorker = _workerId;
 
-            if (message.Quantity <= 0)
+            var lockedEvents = await dbContext.Events
+                .FromSqlInterpolated(
+                    $"""
+                    SELECT *
+                    FROM "Events"
+                    WHERE "Id" = {message.EventId}
+                    FOR UPDATE
+                    """)
+                .ToListAsync(stoppingToken);
+            var lockedEvent = lockedEvents.FirstOrDefault();
+
+            var requestedSeatIds = ResolveSeatIds(message, booking);
+
+            if (lockedEvent is null)
             {
                 booking.Status = BookingStatus.Rejected;
-                booking.Note = "Số lượng vé không hợp lệ";
+                booking.PaymentStatus = "Unpaid";
+                booking.Note = "Sự kiện không còn tồn tại trên hệ thống.";
                 booking.UpdatedAt = DateTime.UtcNow;
-
-                _logger.LogWarning(
-                    "BookingId={BookingId} có Quantity={Quantity} không hợp lệ -> Rejected.",
-                    message.BookingId,
-                    message.Quantity);
             }
-            else
+            else if (requestedSeatIds.Count > 0)
             {
-                var affectedRows = await dbContext.Database.ExecuteSqlInterpolatedAsync(
-                    $"""
-                    UPDATE "Events"
-                    SET "AvailableTickets" = "AvailableTickets" - {message.Quantity}
-                    WHERE "Id" = {message.EventId} AND "AvailableTickets" >= {message.Quantity}
-                    """,
-                    stoppingToken);
+                var seatIdArray = requestedSeatIds.ToArray();
+                var lockedSeats = await dbContext.EventSeats
+                    .FromSqlInterpolated(
+                        $"""
+                        SELECT *
+                        FROM "EventSeats"
+                        WHERE "EventId" = {message.EventId} AND "Id" = ANY({seatIdArray})
+                        ORDER BY "Id"
+                        FOR UPDATE
+                        """)
+                    .ToListAsync(stoppingToken);
 
-                if (affectedRows == 1)
+                var allSeatsFound = lockedSeats.Count == requestedSeatIds.Count;
+                var allSeatsAvailable = allSeatsFound && lockedSeats.All(s => s.Status == SeatStatus.Available);
+
+                if (allSeatsAvailable && lockedEvent.AvailableTickets >= lockedSeats.Count)
                 {
+                    foreach (var seat in lockedSeats)
+                    {
+                        seat.Status = SeatStatus.Sold;
+                    }
+
+                    lockedEvent.AvailableTickets -= lockedSeats.Count;
+
+                    if (!string.IsNullOrWhiteSpace(booking.CouponCode))
+                    {
+                        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+                            $"""
+                            UPDATE "Coupons"
+                            SET "UsageCount" = "UsageCount" + 1
+                            WHERE "Code" = {booking.CouponCode}
+                            """,
+                            stoppingToken);
+                    }
+
                     booking.Status = BookingStatus.Confirmed;
+                    booking.PaymentStatus = "Paid";
+                    booking.SeatCodes = string.Join(", ", lockedSeats.Select(s => s.SeatCode));
                     booking.Note = "Đặt vé thành công";
                     booking.UpdatedAt = DateTime.UtcNow;
 
                     _logger.LogInformation(
-                        "Trừ vé thành công: BookingId={BookingId}, EventId={EventId}, Quantity={Quantity} -> Confirmed.",
+                        "Xác nhận ghế thành công: BookingId={BookingId}, EventId={EventId}, Seats=[{Seats}] -> Confirmed.",
                         message.BookingId,
                         message.EventId,
-                        message.Quantity);
+                        booking.SeatCodes);
                 }
                 else
                 {
                     booking.Status = BookingStatus.Rejected;
-                    booking.Note = "Không đủ số lượng vé";
+                    booking.PaymentStatus = "Unpaid";
+                    booking.Note = "Một hoặc nhiều ghế bạn chọn vừa có người đặt trước. Vui lòng chọn ghế khác.";
                     booking.UpdatedAt = DateTime.UtcNow;
 
                     _logger.LogWarning(
-                        "Hết vé hoặc không đủ vé: BookingId={BookingId}, EventId={EventId}, Quantity={Quantity} -> Rejected.",
+                        "Trùng ghế hoặc ghế đã bán: BookingId={BookingId}, EventId={EventId} -> Rejected.",
                         message.BookingId,
-                        message.EventId,
-                        message.Quantity);
+                        message.EventId);
+                }
+            }
+            else if (message.Quantity <= 0)
+            {
+                booking.Status = BookingStatus.Rejected;
+                booking.PaymentStatus = "Unpaid";
+                booking.Note = "Số lượng vé không hợp lệ";
+                booking.UpdatedAt = DateTime.UtcNow;
+            }
+            else
+            {
+                // Legacy / load-test mode (no specific seatIds supplied)
+                var hasAnySeats = await dbContext.EventSeats
+                    .AnyAsync(s => s.EventId == message.EventId, stoppingToken);
+
+                if (hasAnySeats)
+                {
+                    var allocatedSeats = await dbContext.EventSeats
+                        .FromSqlInterpolated(
+                            $"""
+                            SELECT *
+                            FROM "EventSeats"
+                            WHERE "EventId" = {message.EventId} AND "Status" = 'Available'
+                            ORDER BY "Id"
+                            LIMIT {message.Quantity}
+                            FOR UPDATE
+                            """)
+                        .ToListAsync(stoppingToken);
+
+                    if (allocatedSeats.Count == message.Quantity && lockedEvent.AvailableTickets >= message.Quantity)
+                    {
+                        foreach (var seat in allocatedSeats)
+                            seat.Status = SeatStatus.Sold;
+
+                        lockedEvent.AvailableTickets -= message.Quantity;
+                        booking.SeatCodes = string.Join(", ", allocatedSeats.Select(s => s.SeatCode));
+                        booking.SeatIdsJson = JsonSerializer.Serialize(allocatedSeats.Select(s => s.Id).ToList());
+                        if (booking.SubtotalAmount <= 0)
+                        {
+                            booking.SubtotalAmount = allocatedSeats.Sum(s => s.Price);
+                            booking.TotalAmount = Math.Max(0, booking.SubtotalAmount - booking.DiscountAmount);
+                        }
+                        booking.Status = BookingStatus.Confirmed;
+                        booking.PaymentStatus = "Paid";
+                        booking.Note = "Đặt vé thành công";
+                        booking.UpdatedAt = DateTime.UtcNow;
+                    }
+                    else
+                    {
+                        booking.Status = BookingStatus.Rejected;
+                        booking.PaymentStatus = "Unpaid";
+                        booking.Note = "Không đủ số lượng vé";
+                        booking.UpdatedAt = DateTime.UtcNow;
+                    }
+                }
+                else if (lockedEvent.AvailableTickets >= message.Quantity)
+                {
+                    lockedEvent.AvailableTickets -= message.Quantity;
+                    booking.Status = BookingStatus.Confirmed;
+                    booking.PaymentStatus = "Paid";
+                    booking.Note = "Đặt vé thành công";
+                    booking.UpdatedAt = DateTime.UtcNow;
+                }
+                else
+                {
+                    booking.Status = BookingStatus.Rejected;
+                    booking.PaymentStatus = "Unpaid";
+                    booking.Note = "Không đủ số lượng vé";
+                    booking.UpdatedAt = DateTime.UtcNow;
                 }
             }
 
             await dbContext.SaveChangesAsync(stoppingToken);
             await transaction.CommitAsync(stoppingToken);
 
+            await PublishStatusUpdateAsync(
+                channel,
+                new BookingStatusChangedMessage(
+                    booking.Id,
+                    booking.EventId,
+                    booking.UserId,
+                    booking.Status,
+                    booking.Note,
+                    booking.SeatCodes,
+                    booking.TotalAmount,
+                    booking.PaymentMethod,
+                    booking.PaymentStatus,
+                    booking.ProcessedByWorker,
+                    booking.UpdatedAt ?? DateTime.UtcNow,
+                    lockedEvent?.AvailableTickets ?? 0,
+                    effectiveCorrelationId),
+                stoppingToken);
+
             await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
 
             _logger.LogInformation(
-                "Worker [{WorkerId}] đã commit transaction và BasicAck cho BookingId={BookingId} (Status={Status}, CorrelationId={CorrelationId}).",
+                "Worker [{WorkerId}] đã commit & phát sự kiện StatusExchange cho BookingId={BookingId} (Status={Status}, RetryCount={RetryCount}).",
                 _workerId,
                 message.BookingId,
                 booking.Status,
-                effectiveCorrelationId);
+                retryCount);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            _logger.LogWarning(
-                "Worker đang dừng khi xử lý BookingId={BookingId}. Message sẽ được RabbitMQ requeue.",
-                message.BookingId);
+            _logger.LogWarning("Worker đang dừng khi xử lý BookingId={BookingId}. Message sẽ được RabbitMQ requeue.", message.BookingId);
         }
         catch (Exception ex)
         {
             await HandleTransientFailureAsync(channel, ea, message, effectiveCorrelationId, retryCount, ex, stoppingToken);
+        }
+    }
+
+    private static List<int> ResolveSeatIds(BookingRequestedMessage message, Booking booking)
+    {
+        if (message.SeatIds is { Count: > 0 })
+            return message.SeatIds.Where(id => id > 0).Distinct().ToList();
+
+        if (!string.IsNullOrWhiteSpace(booking.SeatIdsJson))
+        {
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<List<int>>(booking.SeatIdsJson);
+                if (parsed is { Count: > 0 })
+                    return parsed.Where(id => id > 0).Distinct().ToList();
+            }
+            catch
+            {
+                // Ignore malformed SeatIdsJson and fall back to quantity.
+            }
+        }
+
+        return [];
+    }
+
+    private async Task PublishStatusUpdateAsync(
+        IChannel channel,
+        BookingStatusChangedMessage statusMsg,
+        CancellationToken stoppingToken)
+    {
+        try
+        {
+            var body = JsonSerializer.SerializeToUtf8Bytes(statusMsg, MessagingJsonOptions.Default);
+            var props = new BasicProperties
+            {
+                ContentType = "application/json",
+                DeliveryMode = DeliveryModes.Transient,
+                CorrelationId = statusMsg.CorrelationId
+            };
+
+            await channel.BasicPublishAsync(
+                exchange: _options.StatusExchange,
+                routingKey: string.Empty,
+                mandatory: false,
+                basicProperties: props,
+                body: body,
+                cancellationToken: stoppingToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Không thể phát thông báo cập nhật trạng thái lên StatusExchange cho BookingId={BookingId}.", statusMsg.BookingId);
         }
     }
 
@@ -356,17 +510,13 @@ public class Worker : BackgroundService
                 if (ea.BasicProperties?.Headers is not null)
                 {
                     foreach (var kv in ea.BasicProperties.Headers)
-                    {
                         headers[kv.Key] = kv.Value;
-                    }
                 }
 
                 headers[RabbitMqTopology.RetryCountHeader] = nextRetry;
                 headers[RabbitMqTopology.LastErrorHeader] = Truncate($"{ex.GetType().Name}: {ex.Message}", 200);
                 if (!string.IsNullOrWhiteSpace(correlationId))
-                {
                     headers[RabbitMqTopology.CorrelationIdHeader] = correlationId;
-                }
 
                 var retryProperties = new BasicProperties
                 {
@@ -387,26 +537,15 @@ public class Worker : BackgroundService
                     cancellationToken: stoppingToken);
 
                 await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
-
-                _logger.LogInformation(
-                    "Đã publish lại BookingId={BookingId} với x-retry-count={NextRetry} và BasicAck message cũ.",
-                    message.BookingId,
-                    nextRetry);
                 return;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                _logger.LogWarning(
-                    "Worker đang dừng trong lúc chờ retry BookingId={BookingId}. Message sẽ được requeue khi kết nối đóng.",
-                    message.BookingId);
                 return;
             }
             catch (Exception retryEx)
             {
-                _logger.LogError(
-                    retryEx,
-                    "Không thể publish lại message retry cho BookingId={BookingId}. Thực hiện BasicNack(requeue: true).",
-                    message.BookingId);
+                _logger.LogError(retryEx, "Không thể publish lại message retry cho BookingId={BookingId}.", message.BookingId);
                 await SafeNackAsync(channel, ea.DeliveryTag, requeue: true);
                 return;
             }
@@ -414,11 +553,9 @@ public class Worker : BackgroundService
 
         _logger.LogCritical(
             ex,
-            "CẢNH BÁO NGHIÊM TRỌNG: BookingId={BookingId} (CorrelationId={CorrelationId}) đã vượt quá MaxRetryCount={MaxRetryCount} (RetryCount={RetryCount}). Gửi BasicNack(requeue: false) để đẩy vào DLQ '{DeadLetterQueue}'.",
+            "CẢNH BÁO NGHIÊM TRỌNG: BookingId={BookingId} đã vượt quá MaxRetryCount={MaxRetryCount}. Đẩy vào DLQ '{DeadLetterQueue}'.",
             message.BookingId,
-            correlationId,
             _options.MaxRetryCount,
-            retryCount,
             _options.DeadLetterQueue);
 
         await SafeNackAsync(channel, ea.DeliveryTag, requeue: false);
@@ -487,9 +624,7 @@ public class Worker : BackgroundService
         try
         {
             if (channel.IsOpen)
-            {
                 await channel.BasicAckAsync(deliveryTag, multiple: false, cancellationToken: cancellationToken);
-            }
         }
         catch (Exception ex)
         {
@@ -502,9 +637,7 @@ public class Worker : BackgroundService
         try
         {
             if (channel.IsOpen)
-            {
                 await channel.BasicNackAsync(deliveryTag, multiple: false, requeue: requeue, cancellationToken: CancellationToken.None);
-            }
         }
         catch (Exception ex)
         {
@@ -517,13 +650,7 @@ public class Worker : BackgroundService
         if (resource is null)
             return;
 
-        try
-        {
-            await resource.DisposeAsync();
-        }
-        catch
-        {
-            // Ignore disposal errors during shutdown or reconnect retry.
-        }
+        try { await resource.DisposeAsync(); }
+        catch { }
     }
 }

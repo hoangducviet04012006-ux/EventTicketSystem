@@ -48,3 +48,4 @@ public static class CorrelationIdHttpContextExtensions
         return context.TraceIdentifier;
     }
 }
+

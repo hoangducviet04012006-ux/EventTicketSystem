@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TicketFlow Admin Portal — Quản trị đặt vé phân tán</title>
+  <title>TicketFlow Quản trị — Điều hành bán vé sự kiện</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold' font-size='30'%3ETF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,34 +20,81 @@
       }
     };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="/js/chart.umd.min.js"></script>
+  <script src="/js/live-sync.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-900 font-sans min-h-screen antialiased">
-  <div class="min-h-screen flex">
-    <!-- Mobile Sidebar Backdrop -->
+  <!-- ADMIN AUTH GATE -->
+  <div id="adminLoginGate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-7 space-y-6">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900">Ticket<span class="text-emerald-600">Flow</span> Quản trị</h1>
+          <p class="text-xs text-slate-500">Đăng nhập bằng tài khoản quản trị viên để tiếp tục</p>
+        </div>
+      </div>
+
+      <div id="adminGateNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 font-medium"></div>
+
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label for="adminEmailInput" class="block text-xs font-bold text-slate-700 mb-1">Email quản trị</label>
+          <input id="adminEmailInput" type="email" required placeholder="admin@ticketflow.vn"
+                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="adminPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+          <input id="adminPasswordInput" type="password" required placeholder="••••••"
+                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <button type="button" id="fillAdminDemoBtn" class="text-emerald-700 hover:underline font-semibold cursor-pointer">
+            Điền tài khoản mẫu
+          </button>
+          <span>admin@ticketflow.vn / Admin@123</span>
+        </div>
+        <button type="submit"
+                class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+          Đăng nhập trang quản trị
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-100 text-center">
+        <a href="/" class="text-xs font-semibold text-slate-600 hover:text-emerald-700 transition">
+          ← Quay lại trang đặt vé khách hàng
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN WORKSPACE -->
+  <div id="adminApp" class="hidden min-h-screen flex">
     <div id="sidebarBackdrop" class="hidden fixed inset-0 z-30 bg-slate-950/60 lg:hidden"></div>
 
-    <!-- Fixed Left Sidebar -->
+    <!-- Sidebar -->
     <aside id="sidebar"
            class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-100 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 border-r border-slate-800">
       <div>
-        <!-- Sidebar Brand -->
         <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-800">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-400 text-white flex items-center justify-center shadow-md">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
           </div>
           <div>
-            <div class="text-base font-extrabold tracking-tight text-white">TicketFlow</div>
-            <div class="text-[11px] font-medium text-indigo-300">SaaS Admin Portal</div>
+            <div class="text-base font-extrabold tracking-tight text-white">Ticket<span class="text-emerald-400">Flow</span></div>
+            <div class="text-[11px] font-medium text-slate-400">Quản trị sự kiện</div>
           </div>
         </div>
 
-        <!-- Sidebar Navigation -->
         <nav class="p-4 space-y-1.5">
           <button type="button" data-tab="overview"
-                  class="sidebar-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-sm">
+                  class="sidebar-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-emerald-600 text-white shadow-sm">
             <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
             </svg>
@@ -66,41 +114,38 @@
             <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
             </svg>
-            <span>Đơn đặt vé</span>
+            <span>Quản lý đơn đặt vé</span>
           </button>
 
-          <button type="button" data-tab="monitoring"
+          <button type="button" data-tab="coupons"
                   class="sidebar-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-300 hover:bg-slate-800 hover:text-white">
             <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
             </svg>
-            <span>Giám sát hệ thống</span>
+            <span>Mã giảm giá</span>
           </button>
         </nav>
       </div>
 
-      <!-- Bottom Links -->
-      <div class="p-4 border-t border-slate-800 space-y-2 text-xs">
-        <a href="/" class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 font-semibold transition">
-          <span>Trang Khách hàng</span>
-          <span class="text-slate-400">↗</span>
-        </a>
-        <div class="grid grid-cols-2 gap-2">
-          <a href="/swagger" target="_blank" rel="noopener noreferrer"
-             class="text-center px-2.5 py-2 rounded-xl bg-slate-800/50 hover:bg-slate-800 text-slate-300 font-medium transition">
-            Swagger
-          </a>
-          <a href="http://localhost:15672" target="_blank" rel="noopener noreferrer"
-             class="text-center px-2.5 py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 font-medium transition">
-            RabbitMQ
-          </a>
+      <!-- Bottom User Card -->
+      <div class="p-4 border-t border-slate-800 space-y-2.5 text-xs">
+        <div class="px-3 py-2 rounded-xl bg-slate-800/70">
+          <div id="adminSidebarName" class="font-bold text-white truncate">Quản trị viên</div>
+          <div id="adminSidebarEmail" class="text-[11px] text-slate-400 truncate">admin@ticketflow.vn</div>
         </div>
+        <a href="/" class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
+          <span>Trang khách hàng</span>
+          <span>↗</span>
+        </a>
+        <button id="adminLogoutBtn" type="button"
+                class="w-full text-left px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-semibold transition cursor-pointer">
+          Đăng xuất
+        </button>
       </div>
     </aside>
 
-    <!-- Main Content Area -->
+    <!-- Main Area -->
     <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
-      <!-- Topbar -->
       <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <button id="openSidebarBtn" type="button" class="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700 cursor-pointer">
@@ -109,24 +154,18 @@
             </svg>
           </button>
           <div class="min-w-0">
-            <h1 id="topbarTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Tổng quan hệ thống</h1>
-            <p id="topbarSubtitle" class="text-[11px] text-slate-500 truncate">Số liệu thời gian thực từ PostgreSQL &amp; RabbitMQ</p>
+            <h1 id="topbarTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Tổng quan kinh doanh</h1>
+            <p id="topbarSubtitle" class="text-[11px] text-slate-500 truncate">Doanh thu, lượng vé bán ra và tình trạng đơn hàng</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2.5">
-          <div id="topbarHealthBadge" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
-            <span id="topbarHealthDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-            <span id="topbarHealthText">Đang kiểm tra...</span>
-          </div>
-
           <label class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-600 cursor-pointer select-none">
-            <input id="autoRefreshToggle" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-            <span>Tự làm mới 5s</span>
+            <input id="autoRefreshToggle" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>Tự cập nhật</span>
           </label>
-
           <button id="globalRefreshBtn" type="button"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
             <svg id="globalRefreshIcon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
@@ -135,86 +174,66 @@
         </div>
       </header>
 
-      <!-- Tab Panels -->
       <main class="flex-1 p-4 sm:p-6 space-y-6">
         <!-- TAB 1: OVERVIEW -->
         <section id="tab-overview" class="tab-panel space-y-6">
-          <!-- 4 KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500">Tổng sự kiện</span>
-                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">EV</span>
+                <span class="text-xs font-semibold text-slate-500">Doanh thu (VNĐ)</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs">₫</span>
               </div>
-              <div id="kpiTotalEvents" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
-              <div id="kpiEventsSub" class="text-xs text-slate-500 mt-1">—</div>
+              <div id="kpiRevenue" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-2">0đ</div>
+              <div id="kpiRevenueSub" class="text-xs text-slate-500 mt-1">Từ các đơn đã thanh toán</div>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500">Tổng vé còn lại</span>
-                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs">TK</span>
+                <span class="text-xs font-semibold text-slate-500">Tổng số vé đã bán</span>
+                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">VÉ</span>
               </div>
-              <div id="kpiRemainingTickets" class="text-3xl font-extrabold text-emerald-600 mt-2">0</div>
+              <div id="kpiTicketsSold" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</div>
               <div id="kpiTicketsSub" class="text-xs text-slate-500 mt-1">—</div>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500">Tỷ lệ xác nhận (Confirmed)</span>
-                <span class="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center font-bold text-xs">%</span>
+                <span class="text-xs font-semibold text-slate-500">Số sự kiện đang mở</span>
+                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-xs">SK</span>
               </div>
-              <div id="kpiConfirmedRate" class="text-3xl font-extrabold text-slate-900 mt-2">0%</div>
-              <div id="kpiConfirmedSub" class="text-xs text-slate-500 mt-1">—</div>
+              <div id="kpiOpenEvents" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</div>
+              <div id="kpiEventsSub" class="text-xs text-slate-500 mt-1">—</div>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500">Đơn đang chờ / từ chối</span>
-                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-xs">!</span>
+                <span class="text-xs font-semibold text-slate-500">Tỷ lệ đơn thành công</span>
+                <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-xs">%</span>
               </div>
-              <div id="kpiPendingRejected" class="text-3xl font-extrabold text-slate-900 mt-2">0 / 0</div>
-              <div id="kpiPendingSub" class="text-xs text-slate-500 mt-1">Pending / Rejected</div>
+              <div id="kpiSuccessRate" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0%</div>
+              <div id="kpiSuccessSub" class="text-xs text-slate-500 mt-1">—</div>
             </div>
           </div>
 
-          <!-- 2 Chart.js Charts -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <div class="flex items-center justify-between mb-4">
-                <div>
-                  <h2 class="text-sm font-extrabold text-slate-900">Vé còn lại vs Đã bán theo từng sự kiện</h2>
-                  <p class="text-xs text-slate-500">Theo dõi tỷ lệ lấp đầy kho vé trên PostgreSQL</p>
-                </div>
+              <div class="mb-4">
+                <h2 class="text-sm font-extrabold text-slate-900">Doanh thu &amp; Vé bán theo sự kiện</h2>
+                <p class="text-xs text-slate-500">Thống kê doanh thu (triệu đồng) và số lượng vé đã bán từng chương trình</p>
               </div>
               <div class="h-72 relative">
-                <canvas id="ticketsBarChart"></canvas>
+                <canvas id="revenueBarChart"></canvas>
               </div>
             </div>
 
             <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <div class="flex items-center justify-between mb-4">
-                <div>
-                  <h2 class="text-sm font-extrabold text-slate-900">Phân bố trạng thái đơn</h2>
-                  <p class="text-xs text-slate-500">Confirmed, Pending và Rejected</p>
-                </div>
+              <div class="mb-4">
+                <h2 class="text-sm font-extrabold text-slate-900">Tỷ lệ đơn hàng</h2>
+                <p class="text-xs text-slate-500">Phân bố trạng thái: Đã xác nhận, Đang xử lý, Đã hủy / Hết vé</p>
               </div>
               <div class="h-72 relative flex items-center justify-center">
-                <canvas id="statusDoughnutChart"></canvas>
+                <canvas id="ordersDoughnutChart"></canvas>
               </div>
-            </div>
-          </div>
-
-          <!-- Competing Consumers Worker Stats -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <h2 class="text-sm font-extrabold text-slate-900">Phân tải Competing Consumers theo Worker</h2>
-                <p class="text-xs text-slate-500">Thống kê số đơn mỗi <code class="bg-slate-100 px-1 rounded">ProcessedByWorker</code> đã xử lý</p>
-              </div>
-            </div>
-            <div id="workerStatsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div class="text-xs text-slate-400">Chưa có dữ liệu xử lý từ Worker.</div>
             </div>
           </div>
         </section>
@@ -223,11 +242,11 @@
         <section id="tab-events" class="tab-panel hidden space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
             <div>
-              <h2 class="text-base font-extrabold text-slate-900">Danh sách sự kiện</h2>
-              <p class="text-xs text-slate-500">Tạo mới (<code class="bg-slate-100 px-1 rounded">POST /events</code>), cộng nhanh +5 vé hoặc chỉnh sửa (<code class="bg-slate-100 px-1 rounded">PUT /events/{id}</code>)</p>
+              <h2 class="text-base font-extrabold text-slate-900">Danh sách sự kiện &amp; Hạng vé</h2>
+              <p class="text-xs text-slate-500">Tạo mới, chỉnh sửa thông tin, cấu hình giá từng hạng vé và tự động sinh sơ đồ ghế</p>
             </div>
             <button id="openCreateEventModalBtn" type="button"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
               <span>+ Tạo sự kiện mới</span>
             </button>
           </div>
@@ -237,15 +256,16 @@
               <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th class="px-4 py-3.5">ID</th>
                     <th class="px-4 py-3.5">Sự kiện &amp; Địa điểm</th>
+                    <th class="px-4 py-3.5">Thể loại</th>
                     <th class="px-4 py-3.5">Ngày diễn ra</th>
-                    <th class="px-4 py-3.5 min-w-[200px]">Tỷ lệ lấp đầy</th>
+                    <th class="px-4 py-3.5">Hạng vé &amp; Giá từ</th>
+                    <th class="px-4 py-3.5 min-w-[180px]">Tình trạng ghế</th>
                     <th class="px-4 py-3.5 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody id="adminEventsTableBody" class="divide-y divide-slate-100">
-                  <tr><td colspan="5" class="px-4 py-10 text-center text-slate-400">Đang tải dữ liệu...</td></tr>
+                  <tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">Đang tải dữ liệu...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -256,13 +276,13 @@
         <section id="tab-bookings" class="tab-panel hidden space-y-4">
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <input id="bookingSearchInput" type="text" placeholder="Tìm User ID, Booking ID, sự kiện, Worker..."
-                     class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+              <input id="bookingSearchInput" type="text" placeholder="Tìm tên khách, mã đơn, số ghế, sự kiện..."
+                     class="w-full sm:w-80 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" data-booking-filter="all" class="booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white cursor-pointer">Tất cả</button>
-                <button type="button" data-booking-filter="Confirmed" class="booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Confirmed</button>
-                <button type="button" data-booking-filter="Pending" class="booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Pending</button>
-                <button type="button" data-booking-filter="Rejected" class="booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Rejected</button>
+                <button type="button" data-booking-filter="all" class="booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer">Tất cả</button>
+                <button type="button" data-booking-filter="ok" class="booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Đã xác nhận</button>
+                <button type="button" data-booking-filter="wait" class="booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Đang xử lý</button>
+                <button type="button" data-booking-filter="fail" class="booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Đã hủy / Hết vé</button>
               </div>
             </div>
 
@@ -273,7 +293,7 @@
               </button>
               <button id="exportCsvBtn" type="button"
                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-                <span>Xuất CSV</span>
+                <span>Xuất Excel (CSV)</span>
               </button>
             </div>
           </div>
@@ -284,99 +304,54 @@
                 <thead class="bg-slate-50 text-left font-bold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th class="px-4 py-3.5">Mã đơn</th>
-                    <th class="px-4 py-3.5">User ID</th>
+                    <th class="px-4 py-3.5">Khách hàng</th>
                     <th class="px-4 py-3.5">Sự kiện</th>
-                    <th class="px-4 py-3.5 text-center">SL</th>
+                    <th class="px-4 py-3.5">Ghế</th>
+                    <th class="px-4 py-3.5 text-right">Tổng tiền (VNĐ)</th>
+                    <th class="px-4 py-3.5">Thanh toán</th>
                     <th class="px-4 py-3.5">Trạng thái</th>
-                    <th class="px-4 py-3.5">Worker xử lý</th>
-                    <th class="px-4 py-3.5">Ghi chú &amp; Truy vết</th>
-                    <th class="px-4 py-3.5">Cập nhật</th>
+                    <th class="px-4 py-3.5">Thời gian</th>
                   </tr>
                 </thead>
                 <tbody id="adminBookingsTableBody" class="divide-y divide-slate-100">
-                  <tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">Đang tải đơn đặt vé...</td></tr>
+                  <tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">Đang tải danh sách đơn đặt vé...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- TAB 4: SYSTEM MONITORING -->
-        <section id="tab-monitoring" class="tab-panel hidden space-y-6">
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 class="text-base font-extrabold text-slate-900">Trạng thái hạ tầng phân tán (GET /health)</h2>
-                <p class="text-xs text-slate-500">Kiểm tra kết nối thực tế tới PostgreSQL 16 (<code class="bg-slate-100 px-1 rounded">CanConnectAsync</code>) và RabbitMQ Broker</p>
-              </div>
-              <button id="checkHealthNowBtn" type="button"
-                      class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
-                Kiểm tra lại ngay
-              </button>
+        <!-- TAB 4: COUPONS MANAGEMENT -->
+        <section id="tab-coupons" class="tab-panel hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Quản lý mã giảm giá</h2>
+              <p class="text-xs text-slate-500">Tạo mã ưu đãi theo phần trăm hoặc số tiền cố định, bật/tắt áp dụng ngay lập tức</p>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-slate-700">TicketApi (.NET 10)</span>
-                  <span id="monApiStatus" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Online</span>
-                </div>
-                <p class="text-xs text-slate-500">Minimal API + CorrelationIdMiddleware + Swagger UI tại <code class="bg-white px-1 rounded">:5258</code>.</p>
-              </div>
-
-              <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-slate-700">PostgreSQL 16</span>
-                  <span id="monDbStatus" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">Đang kiểm tra</span>
-                </div>
-                <p class="text-xs text-slate-500">Lưu trữ Events &amp; Bookings với <code class="bg-white px-1 rounded">FOR UPDATE</code> + Atomic SQL trừ vé.</p>
-              </div>
-
-              <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-slate-700">RabbitMQ 3 Broker</span>
-                  <span id="monMqStatus" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">Đang kiểm tra</span>
-                </div>
-                <p id="monMqDetails" class="text-xs text-slate-500">Queue: <code class="bg-white px-1 rounded">booking-requests</code> | DLQ: <code class="bg-white px-1 rounded">booking-requests.dlq</code></p>
-              </div>
-            </div>
-
-            <div id="monRawHealthBox" class="text-xs font-mono bg-slate-900 text-slate-200 rounded-xl p-3.5 overflow-x-auto">
-              Đang chờ dữ liệu /health...
-            </div>
+            <button id="openCreateCouponModalBtn" type="button"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+              <span>+ Tạo mã giảm giá</span>
+            </button>
           </div>
 
-          <!-- 3 Demo Scenario Cards -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5">
-              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Kịch bản Demo 1</span>
-              <h3 class="text-sm font-extrabold text-slate-900">Tắt Worker xem Pending trong hàng đợi</h3>
-              <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
-                <li>Dừng tiến trình <code class="bg-slate-100 px-1 rounded">BookingWorker</code> (<kbd>Ctrl+C</kbd>).</li>
-                <li>Đặt vé từ Trang Khách hàng → đơn giữ ở <strong class="text-amber-700">Pending</strong>.</li>
-                <li>Mở RabbitMQ UI (<code class="bg-slate-100 px-1 rounded">:15672</code>) thấy message nằm chờ an toàn.</li>
-                <li>Bật lại <code class="bg-slate-100 px-1 rounded">BookingWorker</code> → đơn tự chuyển <strong class="text-emerald-700">Confirmed</strong>.</li>
-              </ol>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5">
-              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Kịch bản Demo 2</span>
-              <h3 class="text-sm font-extrabold text-slate-900">Test Idempotency &amp; Đua tranh vé</h3>
-              <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
-                <li>Mở modal đặt vé và bật <em>"Gửi lặp cùng Idempotency-Key"</em> rồi bấm Đặt vé 2 lần → chỉ tạo 1 đơn duy nhất.</li>
-                <li>Chạy <code class="bg-slate-100 px-1 rounded">.\test-concurrency.ps1</code> bắn 15 request đồng thời vào sự kiện 3 vé.</li>
-                <li>Xác minh đúng 3 <strong class="text-emerald-700">Confirmed</strong>, 12 <strong class="text-rose-700">Rejected</strong>, không overbooking.</li>
-              </ol>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5">
-              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Kịch bản Demo 3</span>
-              <h3 class="text-sm font-extrabold text-slate-900">Dead-Letter Queue &amp; Competing Consumers</h3>
-              <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
-                <li>Chạy <code class="bg-slate-100 px-1 rounded">run-multi-worker.bat</code> để khởi chạy 2 Worker song song.</li>
-                <li>Xem cột <strong>Worker xử lý</strong> trong tab Đơn đặt vé chia tải cho từng Worker.</li>
-                <li>Trong RabbitMQ UI, publish JSON hỏng vào <code class="bg-slate-100 px-1 rounded">booking-requests</code> → quan sát message chuyển vào <code class="bg-slate-100 px-1 rounded">booking-requests.dlq</code> qua <code class="bg-slate-100 px-1 rounded">booking-dlx</code>.</li>
-              </ol>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50 text-left font-bold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3.5">Mã ưu đãi</th>
+                    <th class="px-4 py-3.5">Mô tả</th>
+                    <th class="px-4 py-3.5">Mức giảm</th>
+                    <th class="px-4 py-3.5">Đơn tối thiểu</th>
+                    <th class="px-4 py-3.5 text-center">Đã dùng</th>
+                    <th class="px-4 py-3.5">Trạng thái</th>
+                    <th class="px-4 py-3.5 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="adminCouponsTableBody" class="divide-y divide-slate-100">
+                  <tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Đang tải danh sách mã giảm giá...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -384,9 +359,9 @@
     </div>
   </div>
 
-  <!-- Modal: Create / Edit Event -->
+  <!-- MODAL: CREATE / EDIT EVENT WITH TICKET TIERS -->
   <div id="eventFormModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
-    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4 my-auto">
       <div class="flex items-center justify-between">
         <h3 id="eventFormModalTitle" class="text-lg font-extrabold text-slate-900">Tạo sự kiện mới</h3>
         <button id="closeEventFormModalBtn" type="button" class="text-slate-400 hover:text-slate-700 cursor-pointer">
@@ -398,47 +373,111 @@
 
       <form id="eventForm" class="space-y-4">
         <input id="eventFormId" type="hidden" />
-        <div>
-          <label for="eventNameInput" class="block text-xs font-bold text-slate-700 mb-1">Tên sự kiện *</label>
-          <input id="eventNameInput" type="text" required maxlength="200" placeholder="VD: Cloud Native Vietnam Meetup 2026"
-                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-
-        <div>
-          <label for="eventDescInput" class="block text-xs font-bold text-slate-700 mb-1">Mô tả</label>
-          <textarea id="eventDescInput" rows="2" maxlength="1000" placeholder="Mô tả ngắn gọn về nội dung sự kiện..."
-                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-        </div>
-
-        <div>
-          <label for="eventVenueInput" class="block text-xs font-bold text-slate-700 mb-1">Địa điểm *</label>
-          <input id="eventVenueInput" type="text" required maxlength="300" placeholder="VD: Trung tâm Hội nghị Quốc gia, Hà Nội"
-                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="eventNameInput" class="block text-xs font-bold text-slate-700 mb-1">Tên sự kiện *</label>
+            <input id="eventNameInput" type="text" required maxlength="200" placeholder="VD: Đêm Nhạc Acoustic Mùa Thu"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="eventCategoryInput" class="block text-xs font-bold text-slate-700 mb-1">Thể loại *</label>
+            <select id="eventCategoryInput"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Âm nhạc">Âm nhạc</option>
+              <option value="Sân khấu">Sân khấu</option>
+              <option value="Triển lãm">Triển lãm</option>
+              <option value="Thể thao">Thể thao</option>
+            </select>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="eventDateInput" class="block text-xs font-bold text-slate-700 mb-1">Ngày &amp; giờ diễn ra *</label>
-            <input id="eventDateInput" type="datetime-local" required
-                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="eventVenueInput" class="block text-xs font-bold text-slate-700 mb-1">Địa điểm *</label>
+            <input id="eventVenueInput" type="text" required maxlength="300" placeholder="VD: Nhà hát Lớn Hà Nội"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
-            <label for="eventTotalTicketsInput" class="block text-xs font-bold text-slate-700 mb-1">Tổng số vé *</label>
-            <input id="eventTotalTicketsInput" type="number" min="1" required value="20"
-                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="eventDateInput" class="block text-xs font-bold text-slate-700 mb-1">Ngày &amp; giờ diễn ra *</label>
+            <input id="eventDateInput" type="datetime-local" required
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
         </div>
 
-        <div id="editAvailableTicketsWrap" class="hidden">
-          <label for="eventAvailableTicketsInput" class="block text-xs font-bold text-slate-700 mb-1">Số vé còn lại (tùy chỉnh khi sửa)</label>
-          <input id="eventAvailableTicketsInput" type="number" min="0"
-                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <p class="text-[11px] text-slate-500 mt-1">Đảm bảo 0 &lt;= Vé còn lại &lt;= Tổng số vé.</p>
+        <div>
+          <label for="eventDescInput" class="block text-xs font-bold text-slate-700 mb-1">Mô tả sự kiện</label>
+          <textarea id="eventDescInput" rows="2" maxlength="1000" placeholder="Giới thiệu hấp dẫn về sự kiện..."
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <!-- Tiers Config -->
+        <div id="tiersConfigBox" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-xs font-extrabold text-slate-800">Cấu hình hạng vé &amp; tự động sinh sơ đồ ghế</h4>
+              <p id="tiersHintText" class="text-[11px] text-slate-500">Mỗi hạng vé sẽ tự động tạo số ghế tương ứng theo khu vực.</p>
+            </div>
+            <button id="addTierRowBtn" type="button"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer">
+              + Thêm hạng vé
+            </button>
+          </div>
+          <div id="tiersRowsContainer" class="space-y-2"></div>
         </div>
 
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
           <button id="cancelEventFormBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Hủy</button>
-          <button id="saveEventFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer">Lưu sự kiện</button>
+          <button id="saveEventFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer">Lưu sự kiện</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE COUPON -->
+  <div id="couponFormModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Tạo mã giảm giá mới</h3>
+        <button id="closeCouponModalBtn" type="button" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="couponForm" class="space-y-3.5">
+        <div>
+          <label for="couponCodeField" class="block text-xs font-bold text-slate-700 mb-1">Mã giảm giá *</label>
+          <input id="couponCodeField" type="text" required placeholder="VD: MUAHE20"
+                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="couponDescField" class="block text-xs font-bold text-slate-700 mb-1">Mô tả ưu đãi</label>
+          <input id="couponDescField" type="text" placeholder="Giảm 20% cho thành viên mới"
+                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="couponTypeField" class="block text-xs font-bold text-slate-700 mb-1">Loại giảm giá</label>
+            <select id="couponTypeField" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Percent">Theo phần trăm (%)</option>
+              <option value="Fixed">Số tiền cố định (đ)</option>
+            </select>
+          </div>
+          <div>
+            <label for="couponValueField" class="block text-xs font-bold text-slate-700 mb-1">Giá trị giảm *</label>
+            <input id="couponValueField" type="number" min="1" required value="15"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label for="couponMinOrderField" class="block text-xs font-bold text-slate-700 mb-1">Giá trị đơn tối thiểu (VNĐ)</label>
+          <input id="couponMinOrderField" type="number" min="0" value="0"
+                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancelCouponModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Hủy</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer">Tạo mã</button>
         </div>
       </form>
     </div>
@@ -451,11 +490,20 @@
 
       const TF = window.TicketFlow;
 
+      const FILTER_MAP = {
+        all: 'all',
+        ok: TF.STATUS_API.OK,
+        wait: TF.STATUS_API.WAIT,
+        fail: TF.STATUS_API.FAIL
+      };
+
       const state = {
         activeTab: 'overview',
+        user: null,
         events: [],
         bookings: [],
-        bookingStatusFilter: 'all',
+        coupons: [],
+        bookingFilter: 'all',
         bookingSearch: '',
         barChart: null,
         doughnutChart: null,
@@ -463,33 +511,40 @@
       };
 
       const TAB_META = {
-        overview: { title: 'Tổng quan hệ thống', subtitle: 'KPI trực quan, biểu đồ lấp đầy vé & phân bố trạng thái đơn' },
-        events: { title: 'Quản lý sự kiện', subtitle: 'Tạo mới sự kiện, cấp thêm vé (+5 vé) và cập nhật lịch trình' },
-        bookings: { title: 'Đơn đặt vé toàn hệ thống', subtitle: 'Theo dõi trạng thái, Worker xử lý và xuất báo cáo CSV' },
-        monitoring: { title: 'Giám sát & Kịch bản Demo', subtitle: 'Kiểm tra sức khỏe PostgreSQL 16, RabbitMQ và DLQ' }
+        overview: { title: 'Tổng quan kinh doanh', subtitle: 'Doanh thu, lượng vé bán ra và tỷ lệ đơn hàng thành công' },
+        events: { title: 'Quản lý sự kiện', subtitle: 'Tạo sự kiện mới, cấu hình hạng vé & giá tiền, sinh sơ đồ ghế' },
+        bookings: { title: 'Quản lý đơn đặt vé', subtitle: 'Tra cứu khách hàng, ghế ngồi, phương thức thanh toán & xuất Excel' },
+        coupons: { title: 'Quản lý mã giảm giá', subtitle: 'Thiết lập ưu đãi và kiểm soát lượt sử dụng mã giảm giá' }
       };
 
       const el = {
+        adminLoginGate: document.getElementById('adminLoginGate'),
+        adminGateNotice: document.getElementById('adminGateNotice'),
+        adminLoginForm: document.getElementById('adminLoginForm'),
+        adminEmailInput: document.getElementById('adminEmailInput'),
+        adminPasswordInput: document.getElementById('adminPasswordInput'),
+        fillAdminDemoBtn: document.getElementById('fillAdminDemoBtn'),
+        adminApp: document.getElementById('adminApp'),
+        adminSidebarName: document.getElementById('adminSidebarName'),
+        adminSidebarEmail: document.getElementById('adminSidebarEmail'),
+        adminLogoutBtn: document.getElementById('adminLogoutBtn'),
         sidebar: document.getElementById('sidebar'),
         sidebarBackdrop: document.getElementById('sidebarBackdrop'),
         openSidebarBtn: document.getElementById('openSidebarBtn'),
         topbarTitle: document.getElementById('topbarTitle'),
         topbarSubtitle: document.getElementById('topbarSubtitle'),
-        topbarHealthDot: document.getElementById('topbarHealthDot'),
-        topbarHealthText: document.getElementById('topbarHealthText'),
         autoRefreshToggle: document.getElementById('autoRefreshToggle'),
         globalRefreshBtn: document.getElementById('globalRefreshBtn'),
         globalRefreshIcon: document.getElementById('globalRefreshIcon'),
         // Overview
-        kpiTotalEvents: document.getElementById('kpiTotalEvents'),
-        kpiEventsSub: document.getElementById('kpiEventsSub'),
-        kpiRemainingTickets: document.getElementById('kpiRemainingTickets'),
+        kpiRevenue: document.getElementById('kpiRevenue'),
+        kpiRevenueSub: document.getElementById('kpiRevenueSub'),
+        kpiTicketsSold: document.getElementById('kpiTicketsSold'),
         kpiTicketsSub: document.getElementById('kpiTicketsSub'),
-        kpiConfirmedRate: document.getElementById('kpiConfirmedRate'),
-        kpiConfirmedSub: document.getElementById('kpiConfirmedSub'),
-        kpiPendingRejected: document.getElementById('kpiPendingRejected'),
-        kpiPendingSub: document.getElementById('kpiPendingSub'),
-        workerStatsContainer: document.getElementById('workerStatsContainer'),
+        kpiOpenEvents: document.getElementById('kpiOpenEvents'),
+        kpiEventsSub: document.getElementById('kpiEventsSub'),
+        kpiSuccessRate: document.getElementById('kpiSuccessRate'),
+        kpiSuccessSub: document.getElementById('kpiSuccessSub'),
         // Events
         openCreateEventModalBtn: document.getElementById('openCreateEventModalBtn'),
         adminEventsTableBody: document.getElementById('adminEventsTableBody'),
@@ -498,14 +553,10 @@
         refreshBookingsBtn: document.getElementById('refreshBookingsBtn'),
         exportCsvBtn: document.getElementById('exportCsvBtn'),
         adminBookingsTableBody: document.getElementById('adminBookingsTableBody'),
-        // Monitoring
-        checkHealthNowBtn: document.getElementById('checkHealthNowBtn'),
-        monApiStatus: document.getElementById('monApiStatus'),
-        monDbStatus: document.getElementById('monDbStatus'),
-        monMqStatus: document.getElementById('monMqStatus'),
-        monMqDetails: document.getElementById('monMqDetails'),
-        monRawHealthBox: document.getElementById('monRawHealthBox'),
-        // Event Form Modal
+        // Coupons
+        openCreateCouponModalBtn: document.getElementById('openCreateCouponModalBtn'),
+        adminCouponsTableBody: document.getElementById('adminCouponsTableBody'),
+        // Event Modal
         eventFormModal: document.getElementById('eventFormModal'),
         eventFormModalTitle: document.getElementById('eventFormModalTitle'),
         closeEventFormModalBtn: document.getElementById('closeEventFormModalBtn'),
@@ -513,14 +564,47 @@
         eventForm: document.getElementById('eventForm'),
         eventFormId: document.getElementById('eventFormId'),
         eventNameInput: document.getElementById('eventNameInput'),
-        eventDescInput: document.getElementById('eventDescInput'),
+        eventCategoryInput: document.getElementById('eventCategoryInput'),
         eventVenueInput: document.getElementById('eventVenueInput'),
         eventDateInput: document.getElementById('eventDateInput'),
-        eventTotalTicketsInput: document.getElementById('eventTotalTicketsInput'),
-        editAvailableTicketsWrap: document.getElementById('editAvailableTicketsWrap'),
-        eventAvailableTicketsInput: document.getElementById('eventAvailableTicketsInput'),
-        saveEventFormBtn: document.getElementById('saveEventFormBtn')
+        eventDescInput: document.getElementById('eventDescInput'),
+        tiersConfigBox: document.getElementById('tiersConfigBox'),
+        tiersHintText: document.getElementById('tiersHintText'),
+        addTierRowBtn: document.getElementById('addTierRowBtn'),
+        tiersRowsContainer: document.getElementById('tiersRowsContainer'),
+        // Coupon Modal
+        couponFormModal: document.getElementById('couponFormModal'),
+        closeCouponModalBtn: document.getElementById('closeCouponModalBtn'),
+        cancelCouponModalBtn: document.getElementById('cancelCouponModalBtn'),
+        couponForm: document.getElementById('couponForm'),
+        couponCodeField: document.getElementById('couponCodeField'),
+        couponDescField: document.getElementById('couponDescField'),
+        couponTypeField: document.getElementById('couponTypeField'),
+        couponValueField: document.getElementById('couponValueField'),
+        couponMinOrderField: document.getElementById('couponMinOrderField')
       };
+
+      function showGate(notice = '') {
+        stopAutoRefresh();
+        el.adminApp.classList.add('hidden');
+        el.adminLoginGate.classList.remove('hidden');
+        if (notice) {
+          el.adminGateNotice.textContent = notice;
+          el.adminGateNotice.classList.remove('hidden');
+        } else {
+          el.adminGateNotice.classList.add('hidden');
+        }
+      }
+
+      function enterAdminWorkspace(user) {
+        state.user = user;
+        el.adminLoginGate.classList.add('hidden');
+        el.adminApp.classList.remove('hidden');
+        el.adminSidebarName.textContent = user.fullName || 'Quản trị viên';
+        el.adminSidebarEmail.textContent = user.email;
+        refreshAllData();
+        startAutoRefresh();
+      }
 
       function switchTab(tabName) {
         state.activeTab = tabName;
@@ -530,47 +614,14 @@
         document.querySelectorAll('.sidebar-tab').forEach((btn) => {
           const active = btn.getAttribute('data-tab') === tabName;
           btn.className = active
-            ? 'sidebar-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-sm'
+            ? 'sidebar-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-emerald-600 text-white shadow-sm'
             : 'sidebar-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-300 hover:bg-slate-800 hover:text-white';
         });
         const meta = TAB_META[tabName] || TAB_META.overview;
         el.topbarTitle.textContent = meta.title;
         el.topbarSubtitle.textContent = meta.subtitle;
-        closeMobileSidebar();
-      }
-
-      function openMobileSidebar() {
-        el.sidebar.classList.remove('-translate-x-full');
-        el.sidebarBackdrop.classList.remove('hidden');
-      }
-
-      function closeMobileSidebar() {
         el.sidebar.classList.add('-translate-x-full');
         el.sidebarBackdrop.classList.add('hidden');
-      }
-
-      async function loadHealth() {
-        const res = await TF.fetchHealthStatus();
-        const data = res.data || {};
-        const dbOk = data.database === 'Healthy';
-        const mqOk = data.rabbitmq === 'Healthy';
-
-        el.topbarHealthDot.className = res.healthy ? 'w-2.5 h-2.5 rounded-full bg-emerald-500' : 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
-        el.topbarHealthText.textContent = res.healthy ? 'API / DB / MQ Online' : 'Cảnh báo kết nối';
-
-        el.monApiStatus.textContent = res.reachable ? 'Online' : 'Offline';
-        el.monApiStatus.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${res.reachable ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
-
-        el.monDbStatus.textContent = dbOk ? 'Healthy' : 'Unhealthy';
-        el.monDbStatus.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${dbOk ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
-
-        el.monMqStatus.textContent = mqOk ? 'Healthy' : 'Unhealthy';
-        el.monMqStatus.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${mqOk ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
-
-        if (data.details) {
-          el.monMqDetails.innerHTML = `Queue: <code class="bg-white px-1 rounded">${TF.escapeHtml(data.details.queueName || 'booking-requests')}</code> | DLQ: <code class="bg-white px-1 rounded">${TF.escapeHtml(data.details.deadLetterQueue || 'booking-requests.dlq')}</code>`;
-        }
-        el.monRawHealthBox.textContent = JSON.stringify(data, null, 2);
       }
 
       function renderOverview() {
@@ -578,41 +629,52 @@
         const bookings = state.bookings;
 
         const openEvents = events.filter((e) => e.availableTickets > 0).length;
-        const totalCapacity = events.reduce((acc, e) => acc + Math.max(0, e.totalTickets || 0), 0);
-        const remaining = events.reduce((acc, e) => acc + Math.max(0, e.availableTickets || 0), 0);
-        const sold = Math.max(0, totalCapacity - remaining);
+        const totalCapacity = events.reduce((sum, e) => sum + Math.max(0, e.totalTickets || 0), 0);
+        const totalAvail = events.reduce((sum, e) => sum + Math.max(0, e.availableTickets || 0), 0);
+        const totalSoldSeats = Math.max(0, totalCapacity - totalAvail);
 
-        const confirmed = bookings.filter((b) => b.status === 'Confirmed').length;
-        const pending = bookings.filter((b) => b.status === 'Pending').length;
-        const rejected = bookings.filter((b) => b.status === 'Rejected').length;
-        const totalBookings = bookings.length;
-        const confirmedRate = totalBookings > 0 ? Math.round((confirmed / totalBookings) * 100) : 0;
+        const okOrders = bookings.filter((b) => TF.isOrderOk(b.status));
+        const waitOrders = bookings.filter((b) => TF.isOrderWait(b.status));
+        const failOrders = bookings.filter((b) => TF.isOrderFail(b.status));
 
-        el.kpiTotalEvents.textContent = String(events.length);
-        el.kpiEventsSub.textContent = `${openEvents} đang mở • ${events.length - openEvents} đã hết vé`;
-        el.kpiRemainingTickets.textContent = remaining.toLocaleString('vi-VN');
-        el.kpiTicketsSub.textContent = `Đã bán ${sold.toLocaleString('vi-VN')} / ${totalCapacity.toLocaleString('vi-VN')} vé`;
-        el.kpiConfirmedRate.textContent = `${confirmedRate}%`;
-        el.kpiConfirmedSub.textContent = `${confirmed} / ${totalBookings} đơn đặt vé`;
-        el.kpiPendingRejected.textContent = `${pending} / ${rejected}`;
-        el.kpiPendingSub.textContent = `Tổng ${totalBookings} đơn đã ghi nhận`;
+        const totalRevenue = okOrders.reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
+        const orderTicketsSold = okOrders.reduce((sum, b) => sum + Number(b.quantity || 0), 0);
+        const totalOrders = bookings.length;
+        const successRate = totalOrders > 0 ? Math.round((okOrders.length / totalOrders) * 100) : 0;
 
-        renderCharts(events, { confirmed, pending, rejected });
-        renderWorkerDistribution(bookings);
+        el.kpiRevenue.textContent = TF.formatVnd(totalRevenue);
+        el.kpiRevenueSub.textContent = `${okOrders.length} đơn đã xác nhận thanh toán`;
+        el.kpiTicketsSold.textContent = totalSoldSeats.toLocaleString('vi-VN');
+        el.kpiTicketsSub.textContent = `${orderTicketsSold} vé qua đơn • ${totalCapacity.toLocaleString('vi-VN')} tổng ghế`;
+        el.kpiOpenEvents.textContent = String(openEvents);
+        el.kpiEventsSub.textContent = `${events.length} sự kiện • ${events.length - openEvents} đã hết vé`;
+        el.kpiSuccessRate.textContent = `${successRate}%`;
+        el.kpiSuccessSub.textContent = `${okOrders.length} thành công / ${totalOrders} đơn`;
+
+        renderCharts(events, okOrders, {
+          ok: okOrders.length,
+          wait: waitOrders.length,
+          fail: failOrders.length
+        });
       }
 
-      function renderCharts(events, counts) {
+      function renderCharts(events, okOrders, counts) {
         if (typeof window.Chart !== 'function') return;
 
-        const labels = events.map((e) => `#${e.id} ${e.name.length > 22 ? e.name.slice(0, 22) + '…' : e.name}`);
-        const remainData = events.map((e) => Math.max(0, e.availableTickets));
-        const soldData = events.map((e) => Math.max(0, e.totalTickets - e.availableTickets));
+        const revenueByEvent = new Map();
+        okOrders.forEach((b) => {
+          revenueByEvent.set(b.eventId, (revenueByEvent.get(b.eventId) || 0) + Number(b.totalAmount || 0));
+        });
 
-        const barCtx = document.getElementById('ticketsBarChart');
+        const labels = events.map((e) => e.name.length > 20 ? e.name.slice(0, 20) + '…' : e.name);
+        const soldData = events.map((e) => Math.max(0, e.totalTickets - e.availableTickets));
+        const revDataMillions = events.map((e) => Number(((revenueByEvent.get(e.id) || 0) / 1_000_000).toFixed(2)));
+
+        const barCtx = document.getElementById('revenueBarChart');
         if (state.barChart) {
           state.barChart.data.labels = labels;
-          state.barChart.data.datasets[0].data = soldData;
-          state.barChart.data.datasets[1].data = remainData;
+          state.barChart.data.datasets[0].data = revDataMillions;
+          state.barChart.data.datasets[1].data = soldData;
           state.barChart.update('none');
         } else {
           state.barChart = new window.Chart(barCtx, {
@@ -620,8 +682,20 @@
             data: {
               labels,
               datasets: [
-                { label: 'Đã bán', data: soldData, backgroundColor: '#6366f1', borderRadius: 6 },
-                { label: 'Còn lại', data: remainData, backgroundColor: '#10b981', borderRadius: 6 }
+                {
+                  label: 'Doanh thu (triệu đ)',
+                  data: revDataMillions,
+                  backgroundColor: '#059669',
+                  borderRadius: 6,
+                  yAxisID: 'yRev'
+                },
+                {
+                  label: 'Số vé đã bán',
+                  data: soldData,
+                  backgroundColor: '#6366f1',
+                  borderRadius: 6,
+                  yAxisID: 'yTickets'
+                }
               ]
             },
             options: {
@@ -629,15 +703,16 @@
               maintainAspectRatio: false,
               plugins: { legend: { position: 'bottom' } },
               scales: {
-                x: { stacked: true, grid: { display: false } },
-                y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+                x: { grid: { display: false } },
+                yRev: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'Triệu đồng' } },
+                yTickets: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: 'Số vé' } }
               }
             }
           });
         }
 
-        const doughnutCtx = document.getElementById('statusDoughnutChart');
-        const doughnutData = [counts.confirmed, counts.pending, counts.rejected];
+        const doughnutCtx = document.getElementById('ordersDoughnutChart');
+        const doughnutData = [counts.ok, counts.wait, counts.fail];
         if (state.doughnutChart) {
           state.doughnutChart.data.datasets[0].data = doughnutData;
           state.doughnutChart.update('none');
@@ -645,7 +720,7 @@
           state.doughnutChart = new window.Chart(doughnutCtx, {
             type: 'doughnut',
             data: {
-              labels: ['Confirmed', 'Pending', 'Rejected'],
+              labels: ['Đã xác nhận', 'Đang xử lý', 'Đã hủy / Hết vé'],
               datasets: [{
                 data: doughnutData,
                 backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
@@ -662,36 +737,9 @@
         }
       }
 
-      function renderWorkerDistribution(bookings) {
-        const map = new Map();
-        bookings.forEach((b) => {
-          if (!b.processedByWorker) return;
-          const key = b.processedByWorker;
-          const cur = map.get(key) || { worker: key, total: 0, confirmed: 0, rejected: 0 };
-          cur.total += 1;
-          if (b.status === 'Confirmed') cur.confirmed += 1;
-          if (b.status === 'Rejected') cur.rejected += 1;
-          map.set(key, cur);
-        });
-
-        const entries = Array.from(map.values()).sort((a, b) => b.total - a.total);
-        if (!entries.length) {
-          el.workerStatsContainer.innerHTML = '<div class="col-span-full text-xs text-slate-400">Chưa có đơn nào được Worker xử lý.</div>';
-          return;
-        }
-
-        el.workerStatsContainer.innerHTML = entries.map((item) => `
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="text-xs font-mono font-bold text-indigo-700 truncate" title="${TF.escapeHtml(item.worker)}">${TF.escapeHtml(item.worker)}</div>
-            <div class="text-xl font-extrabold text-slate-900">${item.total} đơn</div>
-            <div class="text-[11px] text-slate-500">${item.confirmed} Confirmed • ${item.rejected} Rejected</div>
-          </div>
-        `).join('');
-      }
-
       function renderEventsTable() {
         if (!state.events.length) {
-          el.adminEventsTableBody.innerHTML = '<tr><td colspan="5" class="px-4 py-10 text-center text-slate-400">Chưa có sự kiện nào.</td></tr>';
+          el.adminEventsTableBody.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">Chưa có sự kiện nào.</td></tr>';
           return;
         }
 
@@ -699,20 +747,33 @@
           const total = Math.max(ev.totalTickets, 1);
           const sold = Math.max(0, ev.totalTickets - ev.availableTickets);
           const soldPct = Math.max(0, Math.min(100, Math.round((sold / total) * 100)));
-          const barColor = ev.availableTickets <= 0 ? 'bg-rose-500' : ev.availableTickets < 5 ? 'bg-amber-500' : 'bg-indigo-600';
+          const barColor = ev.availableTickets <= 0 ? 'bg-rose-500' : ev.availableTickets <= 6 ? 'bg-amber-500' : 'bg-emerald-600';
+          const dateParts = TF.formatEventDateParts(ev.eventDate);
+          const tiersSummary = (ev.tiers || []).map((t) => `${t.zone}: ${TF.formatVnd(t.price)}`).join(' • ');
 
           return `
             <tr class="hover:bg-slate-50/80 transition">
-              <td class="px-4 py-3.5 font-mono text-xs font-bold text-indigo-700">#${ev.id}</td>
               <td class="px-4 py-3.5">
-                <div class="font-bold text-slate-900">${TF.escapeHtml(ev.name)}</div>
-                <div class="text-xs text-slate-500 mt-0.5">${TF.escapeHtml(ev.venue)}</div>
+                <div class="flex items-center gap-3">
+                  <img src="${TF.escapeHtml(ev.imageUrl || '/images/cover-acoustic.svg')}" alt="" class="w-14 h-10 rounded-lg object-cover shrink-0 border border-slate-200" />
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 line-clamp-1">${TF.escapeHtml(ev.name)}</div>
+                    <div class="text-xs text-slate-500 line-clamp-1">${TF.escapeHtml(ev.venue)}</div>
+                  </div>
+                </div>
               </td>
-              <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">${TF.escapeHtml(TF.formatDateTime(ev.eventDate))}</td>
+              <td class="px-4 py-3.5 text-xs">
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold whitespace-nowrap">${TF.escapeHtml(ev.category || 'Âm nhạc')}</span>
+              </td>
+              <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">${TF.escapeHtml(dateParts.full)}</td>
+              <td class="px-4 py-3.5 text-xs">
+                <div class="font-bold text-emerald-700">Từ ${TF.escapeHtml(TF.formatVnd(ev.minPrice || 0))}</div>
+                <div class="text-[11px] text-slate-500 max-w-[210px] truncate" title="${TF.escapeHtml(tiersSummary)}">${TF.escapeHtml(tiersSummary || 'Tiêu chuẩn')}</div>
+              </td>
               <td class="px-4 py-3.5">
                 <div class="flex items-center justify-between text-xs mb-1">
                   <span class="font-semibold text-slate-700">Còn ${ev.availableTickets} / ${ev.totalTickets}</span>
-                  <span class="text-slate-500">Đã bán ${soldPct}%</span>
+                  <span class="text-slate-500">${soldPct}%</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                   <div class="h-full ${barColor}" style="width: ${soldPct}%"></div>
@@ -721,7 +782,7 @@
               <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
                 <button type="button" data-add-five="${ev.id}"
                         class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer">
-                  +5 vé
+                  +5 ghế
                 </button>
                 <button type="button" data-edit-event="${ev.id}"
                         class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
@@ -746,12 +807,11 @@
 
       function getFilteredBookings() {
         const q = state.bookingSearch.trim().toLowerCase();
+        const targetApiStatus = FILTER_MAP[state.bookingFilter] || 'all';
         return state.bookings.filter((b) => {
-          if (state.bookingStatusFilter !== 'all' && b.status !== state.bookingStatusFilter) {
-            return false;
-          }
+          if (targetApiStatus !== 'all' && b.status !== targetApiStatus) return false;
           if (q) {
-            const hay = `${b.bookingId} ${b.userId} ${b.eventName} ${b.processedByWorker || ''} ${b.correlationId || ''}`.toLowerCase();
+            const hay = `${b.bookingId} ${b.customerName || ''} ${b.customerEmail || ''} ${b.userId} ${b.eventName} ${b.seatCodes || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -767,32 +827,38 @@
 
         el.adminBookingsTableBody.innerHTML = rows.map((b) => {
           const meta = TF.getStatusMeta(b.status);
-          const shortId = `${String(b.bookingId).slice(0, 8)}…`;
+          const shortId = String(b.bookingId).slice(0, 8).toUpperCase();
+          const paidBadge = b.paymentStatus === 'Paid'
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Đã thanh toán</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">Chưa thanh toán</span>';
+
           return `
             <tr class="hover:bg-slate-50/80 transition">
               <td class="px-4 py-3 font-mono whitespace-nowrap">
-                <div class="flex items-center gap-1.5">
-                  <span title="${TF.escapeHtml(b.bookingId)}" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">${TF.escapeHtml(shortId)}</span>
-                  <button type="button" data-copy-booking="${TF.escapeHtml(b.bookingId)}" class="text-indigo-600 hover:text-indigo-800 font-sans font-semibold cursor-pointer">Copy</button>
-                </div>
+                <button type="button" data-copy-booking="${TF.escapeHtml(b.bookingId)}" title="Sao chép mã đơn đầy đủ"
+                        class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-800 font-bold cursor-pointer">
+                  #${TF.escapeHtml(shortId)}
+                </button>
               </td>
-              <td class="px-4 py-3 font-semibold text-slate-900">${TF.escapeHtml(b.userId)}</td>
-              <td class="px-4 py-3 text-slate-800 font-medium">${TF.escapeHtml(b.eventName || ('#' + b.eventId))}</td>
-              <td class="px-4 py-3 text-center font-bold text-slate-800">${b.quantity}</td>
+              <td class="px-4 py-3">
+                <div class="font-bold text-slate-900">${TF.escapeHtml(b.customerName || b.userId)}</div>
+                <div class="text-[11px] text-slate-500">${TF.escapeHtml(b.customerEmail || b.userId)}</div>
+              </td>
+              <td class="px-4 py-3 font-medium text-slate-800 max-w-[200px] truncate" title="${TF.escapeHtml(b.eventName)}">${TF.escapeHtml(b.eventName || ('#' + b.eventId))}</td>
+              <td class="px-4 py-3 font-bold text-emerald-700">${TF.escapeHtml(b.seatCodes || `${b.quantity} vé`)}</td>
+              <td class="px-4 py-3 text-right font-extrabold text-slate-900 whitespace-nowrap">
+                <div>${TF.escapeHtml(TF.formatVnd(b.totalAmount))}</div>
+                ${b.discountAmount > 0 ? `<div class="text-[10px] text-emerald-600 font-semibold">Giảm ${TF.escapeHtml(TF.formatVnd(b.discountAmount))}</div>` : ''}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <div class="font-semibold text-slate-700 mb-0.5">${TF.escapeHtml(b.paymentMethod || 'VietQR')}</div>
+                ${paidBadge}
+              </td>
               <td class="px-4 py-3 whitespace-nowrap">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold ${meta.badgeClass}">
                   <span class="w-1.5 h-1.5 rounded-full ${meta.dotClass}"></span>
                   <span>${TF.escapeHtml(meta.label)}</span>
                 </span>
-              </td>
-              <td class="px-4 py-3">
-                ${b.processedByWorker
-                  ? `<code class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono text-[11px]">${TF.escapeHtml(b.processedByWorker)}</code>`
-                  : '<span class="text-slate-400">—</span>'}
-              </td>
-              <td class="px-4 py-3 max-w-xs">
-                <div class="text-slate-700">${TF.escapeHtml(b.note || '—')}</div>
-                ${b.correlationId ? `<div class="text-[10px] font-mono text-slate-400 truncate">CID: ${TF.escapeHtml(b.correlationId)}</div>` : ''}
               </td>
               <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${TF.escapeHtml(TF.formatDateTime(b.updatedAt || b.createdAt))}</td>
             </tr>
@@ -801,7 +867,52 @@
 
         el.adminBookingsTableBody.querySelectorAll('[data-copy-booking]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            TF.copyToClipboard(btn.getAttribute('data-copy-booking'), 'Booking ID');
+            TF.copyToClipboard(btn.getAttribute('data-copy-booking'), 'Mã đơn vé');
+          });
+        });
+      }
+
+      function renderCouponsTable() {
+        if (!state.coupons.length) {
+          el.adminCouponsTableBody.innerHTML = '<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">Chưa có mã giảm giá nào.</td></tr>';
+          return;
+        }
+
+        el.adminCouponsTableBody.innerHTML = state.coupons.map((c) => {
+          const valueLabel = c.discountType === 'Percent' ? `${c.discountValue}%` : TF.formatVnd(c.discountValue);
+          const statusBadge = c.isActive
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">Đang hoạt động</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold">Tạm khóa</span>';
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="px-4 py-3.5 font-mono font-extrabold text-emerald-700">${TF.escapeHtml(c.code)}</td>
+              <td class="px-4 py-3.5 text-slate-700">${TF.escapeHtml(c.description)}</td>
+              <td class="px-4 py-3.5 font-bold text-slate-900">${TF.escapeHtml(valueLabel)}</td>
+              <td class="px-4 py-3.5 text-slate-600">${c.minOrderAmount > 0 ? TF.escapeHtml(TF.formatVnd(c.minOrderAmount)) : 'Không giới hạn'}</td>
+              <td class="px-4 py-3.5 text-center font-bold text-slate-800">${c.usageCount}</td>
+              <td class="px-4 py-3.5 whitespace-nowrap">${statusBadge}</td>
+              <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                <button type="button" data-toggle-coupon="${c.id}"
+                        class="px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer ${c.isActive ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                  ${c.isActive ? 'Tạm khóa' : 'Kích hoạt'}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        el.adminCouponsTableBody.querySelectorAll('[data-toggle-coupon]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = Number(btn.getAttribute('data-toggle-coupon'));
+            try {
+              await TF.apiRequest(`/coupons/${id}/toggle`, { method: 'PUT' });
+              TF.showToast('Đã cập nhật trạng thái mã giảm giá.', 'success');
+              await loadCoupons();
+              renderCouponsTable();
+            } catch (err) {
+              TF.showToast(err.message, 'error');
+            }
           });
         });
       }
@@ -812,20 +923,24 @@
       }
 
       async function loadBookings() {
-        const query = state.bookingStatusFilter !== 'all'
-          ? `/bookings?status=${encodeURIComponent(state.bookingStatusFilter)}`
-          : '/bookings';
-        const res = await TF.apiRequest(query);
+        const res = await TF.apiRequest('/bookings');
         state.bookings = Array.isArray(res.data) ? res.data : [];
       }
 
+      async function loadCoupons() {
+        const res = await TF.apiRequest('/coupons');
+        state.coupons = Array.isArray(res.data) ? res.data : [];
+      }
+
       async function refreshAllData() {
+        if (!state.user) return;
         el.globalRefreshIcon.classList.add('animate-spin');
         try {
-          await Promise.all([loadEvents(), loadBookings(), loadHealth()]);
+          await Promise.all([loadEvents(), loadBookings(), loadCoupons()]);
           renderOverview();
           renderEventsTable();
           renderBookingsTable();
+          renderCouponsTable();
         } catch (err) {
           TF.showToast(`Lỗi tải dữ liệu: ${err.message}`, 'error');
         } finally {
@@ -839,41 +954,60 @@
             method: 'PUT',
             body: { addTickets: delta }
           });
-          TF.showToast(`Đã cộng +${delta} vé cho "${res.data.name}" (${res.data.availableTickets}/${res.data.totalTickets}).`, 'success');
+          TF.showToast(`Đã bổ sung +${delta} ghế cho "${res.data.name}".`, 'success');
           await refreshAllData();
         } catch (err) {
-          TF.showToast(`Không thể cộng vé: ${err.message}`, 'error');
+          TF.showToast(err.message, 'error');
         }
       }
 
-      let editingEventSold = 0;
-      let availableManuallyEdited = false;
+      // ==============================================================
+      // DYNAMIC TIER ROWS FOR EVENT MODAL
+      // ==============================================================
+
+      function addTierRow(zone = '', price = 500000, quantity = 12, readOnly = false) {
+        const row = document.createElement('div');
+        row.className = 'tier-row grid grid-cols-12 gap-2 items-center';
+        row.innerHTML = `
+          <input type="text" class="tier-zone col-span-5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" placeholder="Tên hạng (VD: VIP)" value="${TF.escapeHtml(zone)}" ${readOnly ? 'readonly' : 'required'} />
+          <input type="number" class="tier-price col-span-4 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" placeholder="Giá (VNĐ)" min="0" step="10000" value="${Number(price || 0)}" ${readOnly ? 'readonly' : 'required'} />
+          <input type="number" class="tier-qty col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" placeholder="Số ghế" min="1" value="${Number(quantity || 1)}" ${readOnly ? 'readonly' : 'required'} />
+          <button type="button" class="remove-tier-btn col-span-1 text-center text-rose-500 hover:text-rose-700 font-extrabold text-base cursor-pointer ${readOnly ? 'invisible' : ''}">×</button>
+        `;
+        row.querySelector('.remove-tier-btn').addEventListener('click', () => {
+          if (el.tiersRowsContainer.querySelectorAll('.tier-row').length > 1) {
+            row.remove();
+          }
+        });
+        el.tiersRowsContainer.appendChild(row);
+      }
 
       function openEventFormModal(ev = null) {
         const isEdit = Boolean(ev);
-        el.eventFormModalTitle.textContent = isEdit ? `Chỉnh sửa sự kiện #${ev.id}` : 'Tạo sự kiện mới';
+        el.eventFormModalTitle.textContent = isEdit ? `Chỉnh sửa sự kiện: ${ev.name}` : 'Tạo sự kiện mới';
         el.eventFormId.value = isEdit ? String(ev.id) : '';
         el.eventNameInput.value = isEdit ? ev.name : '';
-        el.eventDescInput.value = isEdit ? (ev.description || '') : '';
+        el.eventCategoryInput.value = isEdit ? (ev.category || 'Âm nhạc') : 'Âm nhạc';
         el.eventVenueInput.value = isEdit ? ev.venue : '';
         el.eventDateInput.value = TF.toLocalDateTimeInputValue(isEdit ? ev.eventDate : null);
-        el.eventTotalTicketsInput.value = isEdit ? String(ev.totalTickets) : '20';
-        el.editAvailableTicketsWrap.classList.toggle('hidden', !isEdit);
-        el.eventAvailableTicketsInput.value = isEdit ? String(ev.availableTickets) : '';
-        editingEventSold = isEdit ? Math.max(0, ev.totalTickets - ev.availableTickets) : 0;
-        availableManuallyEdited = false;
+        el.eventDescInput.value = isEdit ? (ev.description || '') : '';
+
+        el.tiersRowsContainer.innerHTML = '';
+        const hasSoldSeats = isEdit && ev.availableTickets < ev.totalTickets;
+        el.addTierRowBtn.classList.toggle('hidden', hasSoldSeats);
+        el.tiersHintText.textContent = hasSoldSeats
+          ? 'Sự kiện đã có ghế được đặt nên cấu hình hạng vé được giữ cố định (vẫn có thể chỉnh thông tin hoặc dùng +5 ghế).'
+          : 'Mỗi hạng vé sẽ tự động tạo số ghế tương ứng theo khu vực.';
+
+        if (isEdit && Array.isArray(ev.tiers) && ev.tiers.length > 0) {
+          ev.tiers.forEach((t) => addTierRow(t.zone, t.price, t.totalCount, hasSoldSeats));
+        } else {
+          addTierRow('VIP', 1200000, 10, false);
+          addTierRow('Phổ thông', 500000, 20, false);
+        }
+
         el.eventFormModal.classList.remove('hidden');
       }
-
-      el.eventTotalTicketsInput.addEventListener('input', () => {
-        if (!el.eventFormId.value || availableManuallyEdited) return;
-        const nextTotal = Number(el.eventTotalTicketsInput.value) || 0;
-        el.eventAvailableTicketsInput.value = String(Math.max(0, nextTotal - editingEventSold));
-      });
-
-      el.eventAvailableTicketsInput.addEventListener('input', () => {
-        availableManuallyEdited = true;
-      });
 
       function closeEventFormModal() {
         el.eventFormModal.classList.add('hidden');
@@ -883,61 +1017,92 @@
         e.preventDefault();
         const id = el.eventFormId.value.trim();
         const name = el.eventNameInput.value.trim();
-        const description = el.eventDescInput.value.trim();
+        const category = el.eventCategoryInput.value;
         const venue = el.eventVenueInput.value.trim();
         const localDate = el.eventDateInput.value;
-        const totalTickets = Number(el.eventTotalTicketsInput.value);
+        const description = el.eventDescInput.value.trim();
 
-        if (!name || !venue || !localDate || totalTickets <= 0) {
-          TF.showToast('Vui lòng nhập đầy đủ thông tin hợp lệ.', 'warn');
+        const tiers = [];
+        el.tiersRowsContainer.querySelectorAll('.tier-row').forEach((row) => {
+          const zone = row.querySelector('.tier-zone').value.trim();
+          const price = Number(row.querySelector('.tier-price').value);
+          const quantity = Number(row.querySelector('.tier-qty').value);
+          if (zone && quantity > 0 && price >= 0) {
+            tiers.push({ zone, price, quantity });
+          }
+        });
+
+        if (!name || !venue || !localDate || !tiers.length) {
+          TF.showToast('Vui lòng nhập đầy đủ thông tin và ít nhất 1 hạng vé.', 'warn');
           return;
         }
 
-        const eventDateIso = new Date(localDate).toISOString();
+        const eventDate = new Date(localDate).toISOString();
+        const totalTickets = tiers.reduce((sum, t) => sum + t.quantity, 0);
 
         try {
           if (id) {
-            const availVal = el.eventAvailableTicketsInput.value.trim();
-            const payload = {
-              name,
-              description,
-              venue,
-              eventDate: eventDateIso,
-              totalTickets
-            };
-            if (availVal !== '') {
-              payload.availableTickets = Number(availVal);
-            }
+            const existing = state.events.find((ev) => ev.id === Number(id));
+            const hasSold = existing && existing.availableTickets < existing.totalTickets;
+            const payload = { name, category, venue, eventDate, description };
+            if (!hasSold) payload.tiers = tiers;
+
             await TF.apiRequest(`/events/${encodeURIComponent(id)}`, {
               method: 'PUT',
               body: payload
             });
-            TF.showToast(`Đã cập nhật sự kiện #${id}.`, 'success');
+            TF.showToast('Đã cập nhật sự kiện.', 'success');
           } else {
             await TF.apiRequest('/events', {
               method: 'POST',
-              body: {
-                name,
-                description,
-                venue,
-                eventDate: eventDateIso,
-                totalTickets
-              }
+              body: { name, category, venue, eventDate, description, totalTickets, tiers }
             });
-            TF.showToast(`Đã tạo sự kiện "${name}".`, 'success');
+            TF.showToast(`Đã tạo sự kiện "${name}" với sơ đồ ${totalTickets} ghế.`, 'success');
           }
 
           closeEventFormModal();
           await refreshAllData();
         } catch (err) {
-          TF.showToast(`Lỗi lưu sự kiện: ${err.message}`, 'error');
+          TF.showToast(err.message, 'error');
         }
       });
 
+      // Coupon Modal
+      el.openCreateCouponModalBtn.addEventListener('click', () => {
+        el.couponForm.reset();
+        el.couponValueField.value = '15';
+        el.couponMinOrderField.value = '0';
+        el.couponFormModal.classList.remove('hidden');
+      });
+      el.closeCouponModalBtn.addEventListener('click', () => el.couponFormModal.classList.add('hidden'));
+      el.cancelCouponModalBtn.addEventListener('click', () => el.couponFormModal.classList.add('hidden'));
+
+      el.couponForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await TF.apiRequest('/coupons', {
+            method: 'POST',
+            body: {
+              code: el.couponCodeField.value.trim().toUpperCase(),
+              description: el.couponDescField.value.trim(),
+              discountType: el.couponTypeField.value,
+              discountValue: Number(el.couponValueField.value),
+              minOrderAmount: Number(el.couponMinOrderField.value || 0)
+            }
+          });
+          TF.showToast('Đã tạo mã giảm giá mới.', 'success');
+          el.couponFormModal.classList.add('hidden');
+          await refreshAllData();
+        } catch (err) {
+          TF.showToast(err.message, 'error');
+        }
+      });
+
+      // Auto-refresh & Live updates
       function startAutoRefresh() {
         stopAutoRefresh();
         if (el.autoRefreshToggle.checked) {
-          state.autoRefreshTimer = setInterval(refreshAllData, 5000);
+          state.autoRefreshTimer = setInterval(refreshAllData, 8000);
         }
       }
 
@@ -948,18 +1113,35 @@
         }
       }
 
-      // Wire events
+      TF.connectLiveUpdates({
+        onBookingUpdated: () => {
+          if (state.user) refreshAllData();
+        },
+        onEventSeatsUpdated: () => {
+          if (state.user) refreshAllData();
+        }
+      });
+
+      // Wire Controls
       document.querySelectorAll('.sidebar-tab').forEach((btn) => {
         btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
       });
-      el.openSidebarBtn.addEventListener('click', openMobileSidebar);
-      el.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+      el.openSidebarBtn.addEventListener('click', () => {
+        el.sidebar.classList.remove('-translate-x-full');
+        el.sidebarBackdrop.classList.remove('hidden');
+      });
+      el.sidebarBackdrop.addEventListener('click', () => {
+        el.sidebar.classList.add('-translate-x-full');
+        el.sidebarBackdrop.classList.add('hidden');
+      });
+
       el.globalRefreshBtn.addEventListener('click', refreshAllData);
       el.autoRefreshToggle.addEventListener('change', startAutoRefresh);
 
       el.openCreateEventModalBtn.addEventListener('click', () => openEventFormModal(null));
       el.closeEventFormModalBtn.addEventListener('click', closeEventFormModal);
       el.cancelEventFormBtn.addEventListener('click', closeEventFormModal);
+      el.addTierRowBtn.addEventListener('click', () => addTierRow('', 500000, 10, false));
 
       el.bookingSearchInput.addEventListener('input', (e) => {
         state.bookingSearch = e.target.value;
@@ -967,42 +1149,81 @@
       });
 
       document.querySelectorAll('.booking-filter-pill').forEach((pill) => {
-        pill.addEventListener('click', async () => {
-          state.bookingStatusFilter = pill.getAttribute('data-booking-filter');
+        pill.addEventListener('click', () => {
+          state.bookingFilter = pill.getAttribute('data-booking-filter');
           document.querySelectorAll('.booking-filter-pill').forEach((p) => {
-            const active = p.getAttribute('data-booking-filter') === state.bookingStatusFilter;
+            const active = p.getAttribute('data-booking-filter') === state.bookingFilter;
             p.className = active
-              ? 'booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white cursor-pointer'
+              ? 'booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer'
               : 'booking-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
           });
-          await loadBookings();
           renderBookingsTable();
         });
       });
 
-      el.refreshBookingsBtn.addEventListener('click', async () => {
-        await loadBookings();
-        renderBookingsTable();
-      });
-
+      el.refreshBookingsBtn.addEventListener('click', refreshAllData);
       el.exportCsvBtn.addEventListener('click', () => {
         const rows = getFilteredBookings();
         if (!rows.length) {
-          TF.showToast('Không có dữ liệu đơn đặt vé để xuất CSV.', 'warn');
+          TF.showToast('Không có đơn đặt vé nào để xuất.', 'warn');
           return;
         }
-        TF.exportBookingsToCsv(rows, `ticketflow-bookings-${new Date().toISOString().slice(0, 10)}.csv`);
+        TF.exportBookingsToCsv(rows, `ticketflow-bao-cao-don-ve-${new Date().toISOString().slice(0, 10)}.csv`);
         TF.showToast(`Đã xuất ${rows.length} dòng ra file CSV.`, 'success');
       });
 
-      el.checkHealthNowBtn.addEventListener('click', async () => {
-        await loadHealth();
-        TF.showToast('Đã kiểm tra lại sức khỏe hệ thống.', 'info', 2000);
+      // Login Gate Form
+      el.fillAdminDemoBtn.addEventListener('click', () => {
+        el.adminEmailInput.value = 'admin@ticketflow.vn';
+        el.adminPasswordInput.value = 'Admin@123';
       });
 
-      // Init
-      refreshAllData();
-      startAutoRefresh();
+      el.adminLoginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await TF.apiRequest('/auth/login', {
+            method: 'POST',
+            body: {
+              email: el.adminEmailInput.value.trim(),
+              password: el.adminPasswordInput.value
+            }
+          });
+          const { token, user } = res.data;
+          if (!user || user.role !== 'Admin') {
+            showGate('Tài khoản này không có quyền Quản trị viên. Vui lòng đăng nhập bằng tài khoản Admin.');
+            return;
+          }
+          TF.setAuthSession(token, user);
+          enterAdminWorkspace(user);
+        } catch (err) {
+          showGate(err.message);
+        }
+      });
+
+      el.adminLogoutBtn.addEventListener('click', () => {
+        TF.clearAuthSession();
+        state.user = null;
+        showGate();
+      });
+
+      // Init Session Check
+      (async function init() {
+        if (!TF.getAuthToken()) {
+          showGate();
+          return;
+        }
+        try {
+          const res = await TF.apiRequest('/auth/me');
+          if (res.data && res.data.role === 'Admin') {
+            enterAdminWorkspace(res.data);
+          } else {
+            showGate('Phiên đăng nhập hiện tại là tài khoản khách hàng. Vui lòng đăng nhập tài khoản Quản trị viên.');
+          }
+        } catch {
+          TF.clearAuthSession();
+          showGate();
+        }
+      })();
     })();
   </script>
 </body>

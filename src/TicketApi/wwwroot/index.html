@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TicketFlow — Nền tảng đặt vé sự kiện phân tán</title>
+  <title>TicketFlow — Khám phá &amp; Đặt vé sự kiện trực tuyến</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold' font-size='30'%3ETF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +20,8 @@
       }
     };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="/js/qrcode.min.js"></script>
+  <script src="/js/live-sync.js"></script>
   <style>
     @media print {
       body * {
@@ -33,7 +35,7 @@
         left: 50% !important;
         top: 24px !important;
         transform: translateX(-50%) !important;
-        width: 420px !important;
+        width: 440px !important;
         box-shadow: none !important;
         border: 1px solid #cbd5e1 !important;
       }
@@ -43,52 +45,44 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
-  <!-- Sticky Navbar -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <!-- Brand -->
-      <div class="flex items-center gap-6 shrink-0">
+<body class="bg-slate-50 text-slate-900 font-sans min-h-screen antialiased selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand + Nav -->
+      <div class="flex items-center gap-7 shrink-0">
         <a href="/" class="flex items-center gap-2.5 group">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-emerald-500 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
             </svg>
           </div>
           <div>
-            <span class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-700 to-violet-700 bg-clip-text text-transparent">TicketFlow</span>
-            <span class="hidden sm:block text-[11px] font-medium text-slate-500 -mt-1">Distributed Ticketing</span>
+            <span class="text-lg font-extrabold tracking-tight text-slate-900">Ticket<span class="text-emerald-600">Flow</span></span>
+            <span class="hidden sm:block text-[11px] font-medium text-slate-500 -mt-1">Đặt vé sự kiện trực tuyến</span>
           </div>
         </a>
 
-        <!-- Desktop Tabs -->
         <nav class="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
           <button type="button" data-nav-tab="discover"
-                  class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-sm">
-            Khám phá sự kiện
+                  class="nav-tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer bg-white text-emerald-700 shadow-sm">
+            Khám phá
           </button>
           <button type="button" data-nav-tab="my-tickets"
-                  class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                  class="nav-tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
             <span>Vé của tôi</span>
-            <span id="navTicketCount" class="px-1.5 py-0.5 text-[11px] rounded-full bg-indigo-100 text-indigo-700 font-bold">0</span>
+            <span id="navTicketCount" class="px-1.5 py-0.5 text-[11px] rounded-full bg-emerald-100 text-emerald-700 font-bold">0</span>
           </button>
-          <a href="/admin.html"
-             class="px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-indigo-700 hover:bg-white/70 transition flex items-center gap-1.5">
-            <span>Admin Portal</span>
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-          </a>
         </nav>
       </div>
 
-      <!-- Quick Search -->
-      <div class="hidden md:flex flex-1 max-w-sm relative">
+      <!-- Search -->
+      <div class="hidden md:flex flex-1 max-w-md relative">
         <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input id="searchInput" type="text" placeholder="Tìm sự kiện, địa điểm..."
-               class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition" />
+        <input id="searchInput" type="text" placeholder="Tìm tên sự kiện, nghệ sĩ, địa điểm..."
+               class="w-full pl-10 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition" />
         <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer" title="Xóa tìm kiếm">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -96,196 +90,167 @@
         </button>
       </div>
 
-      <!-- Right Controls -->
-      <div class="flex items-center gap-2">
-        <!-- Health Status Pill -->
-        <div class="relative">
-          <button id="healthPillBtn" type="button"
-                  class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer"
-                  title="Trạng thái PostgreSQL & RabbitMQ">
-            <span id="healthDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="healthLabel" class="hidden sm:inline">Đang kiểm tra...</span>
-          </button>
-          <div id="healthPopover" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 z-40 text-xs space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-slate-900">Sức khỏe hệ thống</span>
-              <button id="recheckHealthBtn" type="button" class="text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer">Kiểm tra lại</button>
-            </div>
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-slate-50">
-                <span class="text-slate-600">PostgreSQL 16</span>
-                <span id="healthDbText" class="font-semibold">—</span>
-              </div>
-              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-slate-50">
-                <span class="text-slate-600">RabbitMQ Broker</span>
-                <span id="healthMqText" class="font-semibold">—</span>
-              </div>
-            </div>
-            <div id="healthQueueMeta" class="text-[11px] text-slate-500"></div>
-          </div>
-        </div>
+      <!-- Auth / Account Controls -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="openAuthBtn" type="button"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span>Đăng nhập / Đăng ký</span>
+        </button>
 
-        <!-- Tools Quick Menu -->
-        <div class="relative">
-          <button id="toolsMenuBtn" type="button"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer">
-            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        <div id="userMenuWrap" class="hidden relative">
+          <button id="userMenuBtn" type="button"
+                  class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-800 shadow-sm transition cursor-pointer">
+            <span id="userAvatarBadge" class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xs font-extrabold uppercase overflow-hidden">U</span>
+            <span id="userDisplayName" class="max-w-[130px] truncate">Khách hàng</span>
+            <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
-            <span class="hidden sm:inline">Công cụ</span>
           </button>
-          <div id="toolsDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-40 text-sm">
-            <a href="/swagger" target="_blank" rel="noopener noreferrer"
-               class="flex items-center justify-between px-4 py-2 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
-              <span>Swagger API Docs</span>
-              <span class="text-[11px] text-slate-400">/swagger</span>
-            </a>
-            <a href="http://localhost:15672" target="_blank" rel="noopener noreferrer"
-               class="flex items-center justify-between px-4 py-2 text-slate-700 hover:bg-orange-50 hover:text-orange-700 transition">
-              <span>RabbitMQ Management</span>
-              <span class="text-[11px] text-slate-400">:15672</span>
+
+          <div id="userDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-40 text-sm">
+            <div class="px-4 py-2 border-b border-slate-100">
+              <div id="dropdownFullName" class="font-bold text-slate-900 truncate">—</div>
+              <div id="dropdownEmail" class="text-xs text-slate-500 truncate">—</div>
+            </div>
+            <button type="button" id="dropdownMyTicketsBtn"
+                    class="w-full text-left px-4 py-2.5 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition cursor-pointer flex items-center justify-between">
+              <span>Vé của tôi</span>
+              <span id="dropdownTicketCount" class="px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700 font-bold">0</span>
+            </button>
+            <a id="dropdownAdminLink" href="/admin.html"
+               class="hidden px-4 py-2.5 text-slate-700 hover:bg-slate-50 hover:text-emerald-700 font-semibold transition flex items-center justify-between">
+              <span>Trang quản trị</span>
+              <span class="text-xs text-emerald-600">→</span>
             </a>
             <div class="my-1 border-t border-slate-100"></div>
-            <a href="/admin.html"
-               class="flex items-center justify-between px-4 py-2 font-semibold text-indigo-700 hover:bg-indigo-50 transition">
-              <span>Mở Admin Portal</span>
-              <span class="text-[11px] text-indigo-400">/admin.html</span>
-            </a>
+            <button type="button" id="logoutBtn"
+                    class="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 font-semibold transition cursor-pointer">
+              Đăng xuất
+            </button>
           </div>
         </div>
-
-        <!-- User Switcher Pill -->
-        <button id="openUserModalBtn" type="button"
-                class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
-          <span id="userAvatarInitial" class="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-emerald-400 flex items-center justify-center text-[11px] font-bold uppercase">U</span>
-          <span id="currentUserDisplay" class="max-w-[90px] truncate">user01</span>
-          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
       </div>
     </div>
 
-    <!-- Mobile Tabs & Search -->
+    <!-- Mobile Navigation & Search -->
     <div class="lg:hidden border-t border-slate-100 px-4 py-2 flex flex-col sm:flex-row gap-2 bg-white">
       <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
         <button type="button" data-nav-tab="discover"
-                class="nav-tab-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-sm">
-          Khám phá sự kiện
+                class="nav-tab-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-emerald-700 shadow-sm">
+          Khám phá
         </button>
         <button type="button" data-nav-tab="my-tickets"
                 class="nav-tab-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600">
           Vé của tôi
         </button>
-        <a href="/admin.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700">Admin</a>
       </div>
-      <input id="mobileSearchInput" type="text" placeholder="Tìm sự kiện, địa điểm..."
-             class="md:hidden w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+      <input id="mobileSearchInput" type="text" placeholder="Tìm tên sự kiện, nghệ sĩ, địa điểm..."
+             class="md:hidden w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 pb-24">
-    <!-- Hero Banner -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-10 pb-20">
+    <!-- Discover Section -->
     <section id="discoverSection" class="space-y-6">
-      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-900 text-white p-6 sm:p-10 shadow-xl">
-        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-500/25 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 left-1/3 w-72 h-72 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none"></div>
-
-        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div class="lg:col-span-7 space-y-4">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-              <span>Event-Driven Architecture • .NET 10 + RabbitMQ + PostgreSQL 16</span>
+      <!-- Featured Hero Banner -->
+      <div id="heroBanner" class="relative overflow-hidden rounded-3xl bg-slate-900 text-white shadow-xl border border-slate-800">
+        <div class="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-6 relative z-10">
+            <div class="space-y-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-xs font-bold text-emerald-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Sự kiện nổi bật tuần này</span>
+              </div>
+              <h1 id="heroEventTitle" class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                Đêm Nhạc Acoustic: Những Mùa Mưa Đi Qua
+              </h1>
+              <p id="heroEventDesc" class="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed line-clamp-2">
+                Trải nghiệm những khoảnh khắc âm nhạc và sân khấu đỉnh cao cùng hàng nghìn khán giả tại các địa điểm hàng đầu Việt Nam.
+              </p>
+              <div id="heroEventMeta" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-200">
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span id="heroEventDate">Thứ 7, 16/01/2027 • 20:00</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  </svg>
+                  <span id="heroEventVenue">Nhà hát Lớn Hà Nội</span>
+                </span>
+              </div>
             </div>
-            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-              Đặt vé sự kiện tức thì,<br class="hidden sm:inline" />
-              <span class="bg-gradient-to-r from-indigo-300 via-violet-200 to-emerald-300 bg-clip-text text-transparent">
-                an toàn tuyệt đối khi cao tải
-              </span>
-            </h1>
-            <p class="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-              Mỗi yêu cầu đặt vé được tiếp nhận bất đồng bộ qua RabbitMQ với khóa <code class="px-1.5 py-0.5 rounded bg-white/10 text-indigo-200 text-xs">Idempotency-Key</code>, truy vết <code class="px-1.5 py-0.5 rounded bg-white/10 text-indigo-200 text-xs">X-Correlation-Id</code> và trừ vé nguyên tử trên PostgreSQL chống overbooking.
-            </p>
+
+            <div class="flex flex-wrap items-center gap-4 pt-2">
+              <button id="heroBookBtn" type="button"
+                      class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold shadow-lg shadow-emerald-500/25 transition cursor-pointer">
+                Đặt vé ngay
+              </button>
+              <div class="text-xs text-slate-300">
+                <div>Giá vé chỉ từ</div>
+                <div id="heroEventPrice" class="text-lg font-extrabold text-emerald-300">450.000đ</div>
+              </div>
+              <div class="hidden sm:block h-8 w-px bg-slate-700"></div>
+              <div class="hidden sm:block text-xs text-slate-300">
+                <div>Ưu đãi thành viên</div>
+                <div class="font-bold text-amber-300">Nhập mã CHAOMUNG10 (-10%)</div>
+              </div>
+            </div>
           </div>
 
-          <!-- 3 Live Stats -->
-          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
-            <div class="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md p-4 flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium text-indigo-200">Sự kiện đang mở</p>
-                <p id="heroOpenEvents" class="text-2xl font-extrabold mt-0.5">—</p>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-indigo-500/30 flex items-center justify-center text-indigo-200">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-            </div>
-
-            <div class="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md p-4 flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium text-emerald-200">Tổng vé còn lại</p>
-                <p id="heroTotalTickets" class="text-2xl font-extrabold mt-0.5">—</p>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-emerald-500/30 flex items-center justify-center text-emerald-200">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
-                </svg>
-              </div>
-            </div>
-
-            <div class="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md p-4 flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium text-violet-200">Xử lý qua RabbitMQ</p>
-                <p id="heroQueueStatus" class="text-sm font-bold mt-1 text-white">Đang kiểm tra...</p>
-              </div>
-              <div id="heroQueueIconWrap" class="w-10 h-10 rounded-xl bg-violet-500/30 flex items-center justify-center text-violet-200">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
+          <div class="lg:col-span-5 relative min-h-[220px] lg:min-h-full bg-slate-800 overflow-hidden">
+            <img id="heroEventImage" src="/images/cover-acoustic.svg" alt="Sự kiện nổi bật"
+                 class="w-full h-full object-cover opacity-90" />
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/35 to-transparent hidden lg:block"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent lg:hidden"></div>
+            <div class="absolute bottom-4 right-4 left-4 lg:left-auto flex items-center justify-end gap-2">
+              <div class="px-3.5 py-2 rounded-2xl bg-black/50 backdrop-blur-md border border-white/15 text-xs font-semibold">
+                <span id="heroOpenCount" class="text-emerald-300 font-extrabold">—</span> sự kiện đang mở bán
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Filter & Sort Toolbar -->
+      <!-- Category Filter & Sort Toolbar -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
-        <div class="flex flex-wrap items-center gap-2" id="filterPills">
-          <button type="button" data-filter="all"
-                  class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-sm">
-            Tất cả <span class="ml-1 opacity-80" id="countAll">0</span>
+        <div class="flex flex-wrap items-center gap-2" id="categoryPills">
+          <button type="button" data-category="all"
+                  class="category-pill px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-emerald-600 text-white shadow-sm">
+            Tất cả
           </button>
-          <button type="button" data-filter="available"
-                  class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
-            Còn vé <span class="ml-1 opacity-80" id="countAvailable">0</span>
+          <button type="button" data-category="Âm nhạc"
+                  class="category-pill px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+            Âm nhạc
           </button>
-          <button type="button" data-filter="low"
-                  class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
-            Sắp hết vé &lt; 5 <span class="ml-1 opacity-80" id="countLow">0</span>
+          <button type="button" data-category="Sân khấu"
+                  class="category-pill px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+            Sân khấu
           </button>
-          <button type="button" data-filter="soldout"
-                  class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
-            Đã hết vé <span class="ml-1 opacity-80" id="countSoldout">0</span>
+          <button type="button" data-category="Triển lãm"
+                  class="category-pill px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+            Triển lãm
+          </button>
+          <button type="button" data-category="Thể thao"
+                  class="category-pill px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+            Thể thao
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2.5">
           <label for="sortSelect" class="text-xs font-medium text-slate-500 whitespace-nowrap">Sắp xếp:</label>
           <select id="sortSelect"
-                  class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                  class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
             <option value="newest">Mới nhất</option>
             <option value="upcoming">Sắp diễn ra</option>
-            <option value="most-tickets">Nhiều vé nhất</option>
+            <option value="price-asc">Giá từ thấp đến cao</option>
           </select>
-          <button id="refreshEventsBtn" type="button"
-                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
-            <svg id="refreshEventsIcon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>Làm mới</span>
-          </button>
         </div>
       </div>
 
@@ -296,220 +261,499 @@
     </section>
 
     <!-- My Tickets Section -->
-    <section id="myTicketsSection" class="space-y-5 pt-4 border-t border-slate-200">
+    <section id="myTicketsSection" class="space-y-5 pt-6 border-t border-slate-200">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
             <span>Vé của tôi</span>
-            <span id="myTicketsCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">0 vé</span>
+            <span id="myTicketsCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">0 vé</span>
           </h2>
-          <p class="text-sm text-slate-500 mt-0.5">
-            Đang hiển thị lịch sử đặt vé của <strong id="myTicketsUserLabel" class="text-slate-800">user01</strong>
-            (<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">GET /users/{userId}/bookings</code>)
+          <p id="myTicketsSubtitle" class="text-sm text-slate-500 mt-0.5">
+            Quản lý vé điện tử và mã QR check-in cho các sự kiện bạn đã đặt.
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="switchUserQuickBtn" type="button"
-                  class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer">
-            Đổi User ID
-          </button>
           <button id="refreshMyTicketsBtn" type="button"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
-            Làm mới vé
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+            Làm mới danh sách
           </button>
         </div>
       </div>
 
       <div id="myTicketsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div class="col-span-full py-12 text-center text-sm text-slate-400 bg-white rounded-2xl border border-slate-200">
+        <div class="col-span-full py-12 text-center text-sm text-slate-400 bg-white rounded-3xl border border-slate-200">
           Đang tải danh sách vé...
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Modal: Event Detail & Booking -->
-  <div id="bookingModal" class="hidden fixed inset-0 z-40 overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4 flex items-center justify-center">
-    <div class="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
-      <!-- Modal Cover Header -->
-      <div id="modalEventCover" class="relative p-6 text-white bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700">
-        <button id="closeBookingModalBtn" type="button"
-                class="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center transition cursor-pointer"
-                aria-label="Đóng">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-        <div class="flex items-center gap-2 text-xs font-semibold mb-2">
-          <span id="modalEventIdPill" class="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm">Event #1</span>
-          <span id="modalEventStatusPill" class="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white">Còn vé</span>
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-extrabold text-slate-800">Ticket<span class="text-emerald-600">Flow</span></span>
+        <span>•</span>
+        <span>Nền tảng phân phối vé sự kiện trực tuyến tại Việt Nam</span>
+      </div>
+      <div>Hỗ trợ thanh toán VietQR, Ví MoMo, ZaloPay • Vé điện tử QR tức thì</div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: 3-STEP BOOKING FLOW (SEAT MAP -> PAYMENT -> CONFIRMATION)      -->
+  <!-- ===================================================================== -->
+  <div id="bookingModal" class="hidden fixed inset-0 z-40 overflow-y-auto bg-slate-950/65 backdrop-blur-sm p-3 sm:p-6 flex items-start sm:items-center justify-center">
+    <div class="relative w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200 my-auto">
+      <!-- Top Event Banner + Step Progress -->
+      <div class="bg-slate-900 text-white px-5 sm:px-7 py-5 flex flex-col gap-4">
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span id="modalEventCategory" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">Âm nhạc</span>
+              <span id="modalEventStatusPill" class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-bold">Còn vé</span>
+            </div>
+            <h3 id="modalEventName" class="text-lg sm:text-xl font-extrabold leading-snug">Tên sự kiện</h3>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
+              <span id="modalEventDate">—</span>
+              <span>•</span>
+              <span id="modalEventVenue">—</span>
+            </div>
+          </div>
+
+          <button id="closeBookingModalBtn" type="button"
+                  class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                  aria-label="Đóng">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
-        <h3 id="modalEventName" class="text-xl font-extrabold leading-snug pr-8">Tên sự kiện</h3>
-        <p id="modalEventDescription" class="text-xs sm:text-sm text-white/85 mt-1.5 leading-relaxed"></p>
+
+        <!-- 3 Steps Bar -->
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs">
+          <div id="stepIndicator1" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">
+            <span class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[11px] font-extrabold">1</span>
+            <span>Chọn ghế</span>
+          </div>
+          <div id="stepIndicator2" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-400 font-semibold">
+            <span class="w-5 h-5 rounded-full bg-slate-700 text-slate-300 flex items-center justify-center text-[11px] font-extrabold">2</span>
+            <span>Thanh toán</span>
+          </div>
+          <div id="stepIndicator3" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-400 font-semibold">
+            <span class="w-5 h-5 rounded-full bg-slate-700 text-slate-300 flex items-center justify-center text-[11px] font-extrabold">3</span>
+            <span>Xác nhận vé</span>
+          </div>
+        </div>
       </div>
 
-      <!-- Modal Body -->
-      <div class="p-6 space-y-5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-            <span class="text-slate-500 block mb-0.5">Địa điểm</span>
-            <strong id="modalEventVenue" class="text-slate-800 text-sm">—</strong>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-            <span class="text-slate-500 block mb-0.5">Thời gian diễn ra</span>
-            <strong id="modalEventDate" class="text-slate-800 text-sm">—</strong>
-          </div>
-        </div>
-
-        <!-- Ticket Availability Bar -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-medium text-slate-600">Số vé còn lại</span>
-            <span id="modalTicketsCount" class="font-bold text-slate-900">0 / 0</span>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-            <div id="modalTicketsBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
-          </div>
-        </div>
-
-        <!-- Quantity & Idempotency Controls -->
-        <div class="space-y-4 pt-1 border-t border-slate-100">
-          <div class="flex items-center justify-between gap-4">
-            <div>
-              <label for="modalQuantityInput" class="block text-sm font-bold text-slate-900">Số lượng vé đặt</label>
-              <span class="text-xs text-slate-500">Người đặt: <strong id="modalUserBadge" class="text-indigo-700">user01</strong></span>
-            </div>
-            <div class="inline-flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden shadow-sm">
-              <button id="qtyMinusBtn" type="button" class="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-lg transition cursor-pointer disabled:opacity-40">−</button>
-              <input id="modalQuantityInput" type="number" min="1" value="1"
-                     class="w-14 h-10 text-center text-sm font-bold text-slate-900 border-x border-slate-200 focus:outline-none" />
-              <button id="qtyPlusBtn" type="button" class="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-lg transition cursor-pointer disabled:opacity-40">+</button>
+      <!-- STEP 1: SEAT SELECTION -->
+      <div id="bookingStep1" class="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Stage & Seat Map -->
+        <div class="lg:col-span-8 space-y-5">
+          <!-- Stage visual -->
+          <div class="flex flex-col items-center">
+            <div class="w-4/5 max-w-md py-2.5 rounded-b-3xl bg-gradient-to-b from-slate-800 to-slate-900 text-white text-center text-xs font-extrabold tracking-[0.25em] shadow-md border-x border-b border-slate-700">
+              SÂN KHẤU
             </div>
           </div>
 
-          <!-- Idempotency Key Test Box -->
-          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-700">Idempotency-Key (Chống trùng đơn)</span>
-              <button id="regenIdempotencyBtn" type="button"
-                      class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-                Tạo key mới
-              </button>
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center justify-center gap-4 text-xs bg-slate-50 py-2.5 px-4 rounded-2xl border border-slate-200">
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+              <span class="w-4 h-4 rounded-md bg-white border-2 border-emerald-500 inline-block"></span>
+              Ghế trống
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+              <span class="w-4 h-4 rounded-md bg-emerald-600 border-2 border-emerald-700 inline-block"></span>
+              Đang chọn
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-500">
+              <span class="w-4 h-4 rounded-md bg-slate-200 border border-slate-300 inline-block"></span>
+              Đã bán
+            </span>
+          </div>
+
+          <!-- Zone Price Chips -->
+          <div id="seatTiersChips" class="flex flex-wrap items-center justify-center gap-2"></div>
+
+          <!-- Seat Map Container -->
+          <div id="seatMapContainer" class="space-y-4 max-h-[380px] overflow-y-auto pr-1">
+            <div class="py-12 text-center text-sm text-slate-400">Đang tải sơ đồ ghế...</div>
+          </div>
+        </div>
+
+        <!-- Right: Selected Seats Summary -->
+        <div class="lg:col-span-4 bg-slate-50 rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-5">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-extrabold text-slate-900">Ghế bạn đã chọn</h4>
+              <span id="selectedSeatCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">0 ghế</span>
+            </div>
+
+            <div id="selectedSeatsList" class="space-y-2 max-h-56 overflow-y-auto">
+              <div class="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl bg-white">
+                Nhấn trực tiếp vào ghế trống trên sơ đồ để chọn chỗ ngồi mong muốn (tối đa 6 ghế/lần).
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4 pt-4 border-t border-slate-200">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Tạm tính</span>
+              <span id="step1SubtotalText" class="text-xl font-extrabold text-emerald-600">0đ</span>
+            </div>
+
+            <button id="goToStep2Btn" type="button" disabled
+                    class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-bold shadow-sm transition cursor-pointer">
+              Tiếp tục thanh toán
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: PAYMENT & COUPON -->
+      <div id="bookingStep2" class="hidden p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Customer, Coupon & Payment Method -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Customer Info -->
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
+            <h4 class="text-sm font-extrabold text-slate-900">Thông tin nhận vé điện tử</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="checkoutNameInput" class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên</label>
+                <input id="checkoutNameInput" type="text" placeholder="Nguyễn Minh Anh"
+                       class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="checkoutEmailInput" class="block text-xs font-semibold text-slate-600 mb-1">Email nhận vé</label>
+                <input id="checkoutEmailInput" type="email" placeholder="email@example.com"
+                       class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Coupon Box -->
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-extrabold text-slate-900">Mã giảm giá</h4>
+              <span class="text-xs text-emerald-700 font-semibold">Ưu đãi đang áp dụng</span>
             </div>
             <div class="flex items-center gap-2">
-              <code id="modalIdempotencyKey" class="flex-1 text-[11px] font-mono bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 truncate select-all"></code>
-              <button id="copyIdempotencyBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer">Copy</button>
+              <input id="couponCodeInput" type="text" placeholder="Nhập mã giảm giá (vd: CHAOMUNG10)"
+                     class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="applyCouponBtn" type="button"
+                      class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
+                Áp dụng
+              </button>
             </div>
-            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-              <input id="reuseIdempotencyToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-              <span>Gửi lặp cùng <code class="bg-slate-200/70 px-1 rounded text-[11px]">Idempotency-Key</code> (test chống tạo 2 đơn)</span>
-            </label>
+            <div id="couponFeedback" class="hidden text-xs font-semibold"></div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-slate-500">Gợi ý:</span>
+              <button type="button" data-coupon-hint="CHAOMUNG10"
+                      class="coupon-hint-btn px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold cursor-pointer">
+                CHAOMUNG10 (-10%)
+              </button>
+              <button type="button" data-coupon-hint="TICKETFLOW50"
+                      class="coupon-hint-btn px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer">
+                TICKETFLOW50 (-50.000đ từ 500k)
+              </button>
+            </div>
+          </div>
+
+          <!-- Payment Methods -->
+          <div class="space-y-3">
+            <h4 class="text-sm font-extrabold text-slate-900">Chọn phương thức thanh toán</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label class="payment-method-card flex items-center gap-3 p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 cursor-pointer transition">
+                <input type="radio" name="paymentMethod" value="VietQR" checked class="sr-only" />
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0">QR</div>
+                <div>
+                  <div class="text-sm font-bold text-slate-900">VietQR</div>
+                  <div class="text-[11px] text-slate-500">Chuyển khoản 24/7</div>
+                </div>
+              </label>
+
+              <label class="payment-method-card flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 cursor-pointer transition">
+                <input type="radio" name="paymentMethod" value="MoMo" class="sr-only" />
+                <div class="w-10 h-10 rounded-xl bg-pink-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0">MoMo</div>
+                <div>
+                  <div class="text-sm font-bold text-slate-900">Ví MoMo</div>
+                  <div class="text-[11px] text-slate-500">Thanh toán tức thì</div>
+                </div>
+              </label>
+
+              <label class="payment-method-card flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 cursor-pointer transition">
+                <input type="radio" name="paymentMethod" value="ZaloPay" class="sr-only" />
+                <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0">Zalo</div>
+                <div>
+                  <div class="text-sm font-bold text-slate-900">ZaloPay</div>
+                  <div class="text-[11px] text-slate-500">Quét mã ví điện tử</div>
+                </div>
+              </label>
+            </div>
           </div>
         </div>
 
-        <!-- Realtime Order Stepper (shown after submit) -->
-        <div id="modalStepperBox" class="hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tiến trình xử lý</span>
-            <span id="modalDuplicateBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">Trùng Idempotency-Key (Không trừ lại)</span>
+        <!-- Right: Payment QR, Countdown & Order Total -->
+        <div class="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <!-- Hold Countdown -->
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+              <span>Thời gian giữ chỗ</span>
+              <span id="paymentCountdownText" class="text-sm font-extrabold font-mono">10:00</span>
+            </div>
+
+            <!-- Simulated QR Payment Box -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col items-center text-center space-y-2.5">
+              <div id="paymentQrTitle" class="text-xs font-extrabold text-slate-800">Quét mã VietQR để thanh toán</div>
+              <div id="paymentQrBox" class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-sm"></div>
+              <div class="text-[11px] text-slate-500">
+                Nội dung chuyển khoản: <strong id="paymentMemoText" class="text-slate-800 font-mono">TICKETFLOW</strong>
+              </div>
+            </div>
+
+            <!-- Price Breakdown -->
+            <div class="space-y-2 text-xs pt-2 border-t border-slate-200">
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Ghế đã chọn:</span>
+                <strong id="step2SeatsText" class="text-slate-900 text-right max-w-[200px] truncate">—</strong>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Tạm tính:</span>
+                <span id="step2SubtotalText" class="font-semibold text-slate-800">0đ</span>
+              </div>
+              <div id="step2DiscountRow" class="hidden flex items-center justify-between text-emerald-700 font-semibold">
+                <span>Giảm giá (<span id="step2CouponName"></span>):</span>
+                <span id="step2DiscountText">-0đ</span>
+              </div>
+              <div class="flex items-center justify-between text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                <span>Tổng thanh toán:</span>
+                <span id="step2TotalText" class="text-lg text-emerald-600">0đ</span>
+              </div>
+            </div>
           </div>
 
-          <!-- 3-Step Indicator -->
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div id="step1Box" class="p-2 rounded-xl border bg-white border-emerald-200 text-emerald-700">
-              <div class="text-[11px] font-bold">1. Đã tiếp nhận</div>
-              <div class="text-[10px] opacity-80">202 Accepted</div>
-            </div>
-            <div id="step2Box" class="p-2 rounded-xl border bg-white border-amber-200 text-amber-700">
-              <div class="text-[11px] font-bold">2. Chờ Worker</div>
-              <div id="step2Sub" class="text-[10px] opacity-80">Pending</div>
-            </div>
-            <div id="step3Box" class="p-2 rounded-xl border bg-white border-slate-200 text-slate-400">
-              <div id="step3Title" class="text-[11px] font-bold">3. Hoàn tất</div>
-              <div id="step3Sub" class="text-[10px] opacity-80">Chờ kết quả</div>
-            </div>
-          </div>
-
-          <div class="text-xs space-y-1 bg-white rounded-xl border border-slate-200 p-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-slate-500">Booking ID:</span>
-              <code id="stepperBookingId" class="font-mono text-slate-800 select-all truncate max-w-[260px]">—</code>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-slate-500">Correlation ID:</span>
-              <code id="stepperCorrelationId" class="font-mono text-slate-700 truncate max-w-[260px]">—</code>
-            </div>
-            <div id="stepperWorkerRow" class="hidden flex items-center justify-between gap-2">
-              <span class="text-slate-500">Worker xử lý:</span>
-              <code id="stepperWorkerId" class="font-mono text-indigo-700 font-semibold">—</code>
-            </div>
-            <p id="stepperNoteText" class="text-slate-700 font-medium pt-1 border-t border-slate-100 mt-1"></p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="modalOpenQrBtn" type="button"
-                    class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-              Xem Vé Điện Tử (QR)
+          <div class="flex items-center gap-2.5 pt-2">
+            <button id="backToStep1Btn" type="button"
+                    class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer">
+              ← Chọn lại ghế
             </button>
-            <button id="modalRecheckBtn" type="button"
-                    class="hidden flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-              Kiểm tra lại ngay
+            <button id="confirmPaymentBtn" type="button"
+                    class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+              <span id="confirmPaySpinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span>Xác nhận đã thanh toán</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: CONFIRMATION & REALTIME RESULT -->
+      <div id="bookingStep3" class="hidden p-6 sm:p-10">
+        <!-- Processing State -->
+        <div id="step3Processing" class="max-w-md mx-auto py-8 text-center space-y-5">
+          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border-4 border-emerald-100 flex items-center justify-center">
+            <span class="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></span>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="text-lg font-extrabold text-slate-900">Hệ thống đang xác nhận ghế của bạn...</h4>
+            <p class="text-sm text-slate-500">Vui lòng đợi trong giây lát, vé điện tử sẽ được phát hành ngay khi hoàn tất.</p>
+          </div>
+        </div>
+
+        <!-- Success State -->
+        <div id="step3Success" class="hidden max-w-lg mx-auto py-4 text-center space-y-5">
+          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-inner">
+            <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="text-2xl font-extrabold text-slate-900">Đặt vé thành công!</h4>
+            <p class="text-sm text-slate-600">Vé điện tử của bạn đã sẵn sàng sử dụng để check-in tại sự kiện.</p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 text-left text-xs space-y-2">
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Mã đơn vé:</span>
+              <strong id="step3BookingCode" class="font-mono text-slate-900">—</strong>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Ghế đã đặt:</span>
+              <strong id="step3SeatsText" class="text-emerald-700 font-bold">—</strong>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Tổng thanh toán:</span>
+              <strong id="step3TotalText" class="text-slate-900 font-extrabold">—</strong>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button id="step3ViewTicketBtn" type="button"
+                    class="flex-1 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+              Xem vé điện tử
+            </button>
+            <button id="step3CloseBtn" type="button"
+                    class="py-3 px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer">
+              Đóng
             </button>
           </div>
         </div>
 
-        <!-- Submit Footer -->
-        <div class="flex items-center gap-3 pt-1">
-          <button id="confirmBookingBtn" type="button"
-                  class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-bold shadow-sm transition cursor-pointer">
-            <span id="confirmBookingSpinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            <span id="confirmBookingLabel">Xác nhận đặt vé</span>
-          </button>
+        <!-- Failed / Seat Conflict State -->
+        <div id="step3Failed" class="hidden max-w-lg mx-auto py-4 text-center space-y-5">
+          <div class="w-16 h-16 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+            <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="text-xl font-extrabold text-slate-900">Không thể hoàn tất giữ chỗ</h4>
+            <p id="step3FailedReason" class="text-sm text-rose-600 font-medium">Một hoặc nhiều ghế bạn chọn vừa có người đặt trước. Vui lòng chọn ghế khác.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <button id="step3RetrySeatsBtn" type="button"
+                    class="py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+              Chọn lại ghế
+            </button>
+            <button id="step3FailCloseBtn" type="button"
+                    class="py-3 px-6 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer">
+              Đóng
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Switch User ID -->
-  <div id="userModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 flex items-center justify-center">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-extrabold text-slate-900">Chọn / Đổi User ID</h3>
-        <button id="closeUserModalBtn" type="button" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+  <!-- ===================================================================== -->
+  <!-- MODAL: AUTHENTICATION (LOGIN / REGISTER / GOOGLE)                     -->
+  <!-- ===================================================================== -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Tài khoản TicketFlow</h3>
+          <p class="text-xs text-slate-500">Đăng nhập để đặt vé và lưu vé điện tử</p>
+        </div>
+        <button id="closeAuthModalBtn" type="button" class="text-slate-400 hover:text-slate-700 cursor-pointer">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
-      <p class="text-xs text-slate-500">User ID được lưu trên trình duyệt (<code class="bg-slate-100 px-1 rounded">localStorage</code>) để đặt vé và xem lịch sử vé của bạn.</p>
-      <form id="switchUserForm" class="space-y-4">
-        <input id="switchUserInput" type="text" required placeholder="Nhập User ID (vd: user01)"
-               class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs text-slate-500 mr-1">Gợi ý nhanh:</span>
-          <button type="button" data-quick-user="user01" class="quick-user-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 cursor-pointer">user01</button>
-          <button type="button" data-quick-user="user02" class="quick-user-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 cursor-pointer">user02</button>
-          <button type="button" data-quick-user="sinhvien-01" class="quick-user-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 cursor-pointer">sinhvien-01</button>
-          <button type="button" data-quick-user="vip-guest" class="quick-user-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 cursor-pointer">vip-guest</button>
+
+      <div class="p-6 space-y-5">
+        <!-- Tabs -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <button id="authTabLoginBtn" type="button" class="py-2 rounded-lg bg-white text-emerald-700 shadow-sm cursor-pointer transition">Đăng nhập</button>
+          <button id="authTabRegisterBtn" type="button" class="py-2 rounded-lg text-slate-600 cursor-pointer transition">Đăng ký</button>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button id="cancelUserModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Hủy</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer">Lưu &amp; Áp dụng</button>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="space-y-3.5">
+          <div>
+            <label for="loginEmailInput" class="block text-xs font-bold text-slate-700 mb-1">Email</label>
+            <input id="loginEmailInput" type="email" required placeholder="khachhang@ticketflow.vn"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="loginPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+            <input id="loginPasswordInput" type="password" required placeholder="••••••"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <button type="button" id="fillDemoCustomerBtn" class="text-emerald-700 hover:underline font-semibold cursor-pointer">
+              Điền nhanh tài khoản mẫu
+            </button>
+            <span>khachhang@ticketflow.vn / 123456</span>
+          </div>
+          <button type="submit"
+                  class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+            Đăng nhập
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="hidden space-y-3.5">
+          <div>
+            <label for="regNameInput" class="block text-xs font-bold text-slate-700 mb-1">Họ và tên</label>
+            <input id="regNameInput" type="text" required placeholder="Nguyễn Minh Anh"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="regEmailInput" class="block text-xs font-bold text-slate-700 mb-1">Email</label>
+            <input id="regEmailInput" type="email" required placeholder="email@gmail.com"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="regPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+            <input id="regPasswordInput" type="password" required minlength="6" placeholder="••••••"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <button type="submit"
+                  class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+            Tạo tài khoản
+          </button>
+        </form>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase">Hoặc</span>
+          <div class="flex-grow border-t border-slate-200"></div>
         </div>
-      </form>
+
+        <!-- Google Login Section -->
+        <div class="space-y-2.5">
+          <div id="googleGsiButtonWrap" class="hidden flex justify-center"></div>
+          <button id="googleContinueBtn" type="button"
+                  class="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.2 14.7 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12S6.6 21.8 12 21.8c6.9 0 9.5-4.8 9.5-7.3 0-.5-.1-.9-.1-1.3H12z"/>
+              <path fill="#34A853" d="M3.3 7.5l3.2 2.4C7.4 7.7 9.5 6 12 6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.2 14.7 2.2 12 2.2 8.1 2.2 4.8 4.4 3.3 7.5z"/>
+              <path fill="#FBBC05" d="M12 21.8c2.6 0 4.9-.9 6.5-2.4l-3-2.5c-.8.6-1.9 1-3.5 1-2.6 0-4.8-1.7-5.6-4.1l-3.2 2.5c1.5 3.2 4.9 5.5 8.8 5.5z"/>
+              <path fill="#4285F4" d="M21.5 14.5c.1-.4.1-.9.1-1.4 0-.5 0-1-.1-1.4H12v3.9h5.5c-.3 1.3-1 2.4-2 3.1l3 2.5c1.8-1.6 3-4.1 3-6.7z"/>
+            </svg>
+            <span>Tiếp tục với Google</span>
+          </button>
+
+          <!-- Quick Google Account Selector (used when Google Client ID is not configured) -->
+          <div id="googleQuickPanel" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
+            <div class="font-bold text-slate-800">Chọn nhanh tài khoản Google để trải nghiệm</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-google-email="minhanh.nguyen@gmail.com" data-google-name="Nguyễn Minh Anh"
+                      class="google-preset-btn px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-semibold cursor-pointer">
+                minhanh.nguyen@gmail.com
+              </button>
+              <button type="button" data-google-email="hoangnam.tran@gmail.com" data-google-name="Trần Hoàng Nam"
+                      class="google-preset-btn px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-semibold cursor-pointer">
+                hoangnam.tran@gmail.com
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <input id="googleFallbackEmailInput" type="email" placeholder="Hoặc nhập địa chỉ Gmail..."
+                     class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="googleFallbackSubmitBtn" type="button"
+                      class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">
+                Vào ngay
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Modal: E-Ticket QR -->
-  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
+  <!-- ===================================================================== -->
+  <!-- MODAL: ELECTRONIC TICKET (QR + PRINT + DOWNLOAD PNG)                  -->
+  <!-- ===================================================================== -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
     <div class="w-full max-w-md space-y-3">
       <div id="printableTicket" class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
-        <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-emerald-600 p-5 text-white flex items-center justify-between">
-          <div>
-            <div class="text-[11px] font-bold uppercase tracking-widest text-indigo-100">TicketFlow Verified E-Ticket</div>
-            <h3 id="qrEventName" class="text-lg font-extrabold leading-snug mt-0.5">Sự kiện</h3>
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-600 p-5 text-white flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold uppercase tracking-widest text-emerald-100">Vé Điện Tử • TicketFlow</div>
+            <h3 id="qrEventName" class="text-lg font-extrabold leading-snug mt-1">Sự kiện</h3>
           </div>
-          <span class="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold">Confirmed</span>
+          <span class="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold shrink-0">Hợp lệ</span>
         </div>
 
         <div class="p-6 space-y-5">
@@ -519,21 +763,25 @@
           </div>
 
           <div class="grid grid-cols-2 gap-3 text-xs">
-            <div class="p-2.5 rounded-xl bg-slate-50">
+            <div class="p-3 rounded-xl bg-slate-50">
               <span class="text-slate-500 block">Khách hàng</span>
-              <strong id="qrUserId" class="text-slate-900 font-bold"></strong>
+              <strong id="qrCustomerName" class="text-slate-900 font-bold break-words"></strong>
             </div>
-            <div class="p-2.5 rounded-xl bg-slate-50">
-              <span class="text-slate-500 block">Số lượng vé</span>
-              <strong id="qrQuantity" class="text-slate-900 font-bold"></strong>
+            <div class="p-3 rounded-xl bg-slate-50">
+              <span class="text-slate-500 block">Vị trí ghế</span>
+              <strong id="qrSeats" class="text-emerald-700 font-extrabold break-words"></strong>
             </div>
-            <div class="p-2.5 rounded-xl bg-slate-50">
-              <span class="text-slate-500 block">Worker xử lý</span>
-              <strong id="qrWorker" class="text-indigo-700 font-mono text-[11px] break-all"></strong>
+            <div class="p-3 rounded-xl bg-slate-50">
+              <span class="text-slate-500 block">Thời gian diễn ra</span>
+              <strong id="qrEventDate" class="text-slate-900 font-semibold"></strong>
             </div>
-            <div class="p-2.5 rounded-xl bg-slate-50">
-              <span class="text-slate-500 block">Thời gian xác nhận</span>
-              <strong id="qrUpdatedAt" class="text-slate-900"></strong>
+            <div class="p-3 rounded-xl bg-slate-50">
+              <span class="text-slate-500 block">Tổng thanh toán</span>
+              <strong id="qrTotalAmount" class="text-slate-900 font-extrabold"></strong>
+            </div>
+            <div class="col-span-2 p-3 rounded-xl bg-slate-50">
+              <span class="text-slate-500 block">Địa điểm tổ chức</span>
+              <strong id="qrVenue" class="text-slate-900 font-semibold"></strong>
             </div>
           </div>
         </div>
@@ -542,11 +790,11 @@
       <div class="no-print flex items-center gap-2">
         <button id="printTicketBtn" type="button"
                 class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold shadow-lg transition cursor-pointer">
-          In vé (Print)
+          In vé
         </button>
-        <button id="downloadQrBtn" type="button"
+        <button id="downloadTicketBtn" type="button"
                 class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-lg transition cursor-pointer">
-          Tải mã QR (PNG)
+          Tải ảnh vé
         </button>
         <button id="closeQrModalBtn" type="button"
                 class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-lg transition cursor-pointer">
@@ -555,39 +803,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Floating Demo Log Drawer Toggle -->
-  <button id="demoDrawerToggleBtn" type="button"
-          class="no-print fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-2xl border border-slate-700 transition cursor-pointer">
-    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-    <span>Nhật ký hệ thống (Demo Mode)</span>
-    <span id="demoLogCountBadge" class="px-1.5 py-0.5 rounded-full bg-indigo-600 text-[10px] font-extrabold">0</span>
-  </button>
-
-  <!-- Slide-out Demo Log Drawer -->
-  <aside id="demoLogDrawer"
-         class="no-print hidden fixed bottom-20 right-5 z-40 w-[92vw] sm:w-[480px] max-h-[65vh] flex flex-col bg-slate-950 text-slate-100 rounded-2xl shadow-2xl border border-slate-800 overflow-hidden">
-    <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
-      <div>
-        <div class="text-xs font-bold text-white flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Nhật ký hệ thống (Demo Mode)</span>
-        </div>
-        <div class="text-[11px] text-slate-400">Theo dõi Correlation ID, Idempotency-Key &amp; Worker polling</div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button id="clearDemoLogsBtn" type="button" class="text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer">Xóa</button>
-        <button id="closeDemoDrawerBtn" type="button" class="text-slate-400 hover:text-white cursor-pointer">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-    </div>
-    <ul id="demoLogsList" class="flex-1 overflow-y-auto p-3.5 space-y-2 text-[11px] font-mono">
-      <li class="text-slate-500">Chưa có log API nào...</li>
-    </ul>
-  </aside>
 
   <script src="/js/common.js"></script>
   <script>
@@ -599,252 +814,260 @@
       const state = {
         events: [],
         bookings: [],
-        userId: TF.getCurrentUserId(),
-        filter: 'all',
+        user: TF.getCurrentUser(),
+        authConfig: { googleClientId: '', allowDevFallback: true },
+        category: 'all',
         sort: 'newest',
         search: '',
         activeEvent: null,
-        idempotencyKey: TF.generateUuid(),
-        pollTimer: null,
+        seatMapData: null,
+        selectedSeatIds: [],
+        appliedCoupon: null,
+        paymentMethod: 'VietQR',
+        countdownTimer: null,
+        countdownSeconds: 600,
         activeBookingId: null,
         activeBookingDetail: null,
-        logs: []
+        backupStatusTimer: null,
+        resumeAfterAuth: false,
+        activeQrBooking: null,
+        checkoutToken: TF.generateUuid()
       };
 
       const el = {
         searchInput: document.getElementById('searchInput'),
         mobileSearchInput: document.getElementById('mobileSearchInput'),
         clearSearchBtn: document.getElementById('clearSearchBtn'),
-        healthPillBtn: document.getElementById('healthPillBtn'),
-        healthDot: document.getElementById('healthDot'),
-        healthLabel: document.getElementById('healthLabel'),
-        healthPopover: document.getElementById('healthPopover'),
-        recheckHealthBtn: document.getElementById('recheckHealthBtn'),
-        healthDbText: document.getElementById('healthDbText'),
-        healthMqText: document.getElementById('healthMqText'),
-        healthQueueMeta: document.getElementById('healthQueueMeta'),
-        toolsMenuBtn: document.getElementById('toolsMenuBtn'),
-        toolsDropdown: document.getElementById('toolsDropdown'),
-        openUserModalBtn: document.getElementById('openUserModalBtn'),
-        userAvatarInitial: document.getElementById('userAvatarInitial'),
-        currentUserDisplay: document.getElementById('currentUserDisplay'),
+        openAuthBtn: document.getElementById('openAuthBtn'),
+        userMenuWrap: document.getElementById('userMenuWrap'),
+        userMenuBtn: document.getElementById('userMenuBtn'),
+        userAvatarBadge: document.getElementById('userAvatarBadge'),
+        userDisplayName: document.getElementById('userDisplayName'),
+        userDropdown: document.getElementById('userDropdown'),
+        dropdownFullName: document.getElementById('dropdownFullName'),
+        dropdownEmail: document.getElementById('dropdownEmail'),
+        dropdownMyTicketsBtn: document.getElementById('dropdownMyTicketsBtn'),
+        dropdownTicketCount: document.getElementById('dropdownTicketCount'),
+        dropdownAdminLink: document.getElementById('dropdownAdminLink'),
+        logoutBtn: document.getElementById('logoutBtn'),
         navTicketCount: document.getElementById('navTicketCount'),
-        heroOpenEvents: document.getElementById('heroOpenEvents'),
-        heroTotalTickets: document.getElementById('heroTotalTickets'),
-        heroQueueStatus: document.getElementById('heroQueueStatus'),
-        countAll: document.getElementById('countAll'),
-        countAvailable: document.getElementById('countAvailable'),
-        countLow: document.getElementById('countLow'),
-        countSoldout: document.getElementById('countSoldout'),
+        // Hero
+        heroEventTitle: document.getElementById('heroEventTitle'),
+        heroEventDesc: document.getElementById('heroEventDesc'),
+        heroEventDate: document.getElementById('heroEventDate'),
+        heroEventVenue: document.getElementById('heroEventVenue'),
+        heroEventPrice: document.getElementById('heroEventPrice'),
+        heroEventImage: document.getElementById('heroEventImage'),
+        heroBookBtn: document.getElementById('heroBookBtn'),
+        heroOpenCount: document.getElementById('heroOpenCount'),
+        // Events & My tickets
         sortSelect: document.getElementById('sortSelect'),
-        refreshEventsBtn: document.getElementById('refreshEventsBtn'),
-        refreshEventsIcon: document.getElementById('refreshEventsIcon'),
         eventsGrid: document.getElementById('eventsGrid'),
-        myTicketsSection: document.getElementById('myTicketsSection'),
         discoverSection: document.getElementById('discoverSection'),
+        myTicketsSection: document.getElementById('myTicketsSection'),
         myTicketsCountBadge: document.getElementById('myTicketsCountBadge'),
-        myTicketsUserLabel: document.getElementById('myTicketsUserLabel'),
+        myTicketsSubtitle: document.getElementById('myTicketsSubtitle'),
         myTicketsGrid: document.getElementById('myTicketsGrid'),
-        switchUserQuickBtn: document.getElementById('switchUserQuickBtn'),
         refreshMyTicketsBtn: document.getElementById('refreshMyTicketsBtn'),
         // Booking Modal
         bookingModal: document.getElementById('bookingModal'),
         closeBookingModalBtn: document.getElementById('closeBookingModalBtn'),
-        modalEventCover: document.getElementById('modalEventCover'),
-        modalEventIdPill: document.getElementById('modalEventIdPill'),
+        modalEventCategory: document.getElementById('modalEventCategory'),
         modalEventStatusPill: document.getElementById('modalEventStatusPill'),
         modalEventName: document.getElementById('modalEventName'),
-        modalEventDescription: document.getElementById('modalEventDescription'),
-        modalEventVenue: document.getElementById('modalEventVenue'),
         modalEventDate: document.getElementById('modalEventDate'),
-        modalTicketsCount: document.getElementById('modalTicketsCount'),
-        modalTicketsBar: document.getElementById('modalTicketsBar'),
-        modalUserBadge: document.getElementById('modalUserBadge'),
-        qtyMinusBtn: document.getElementById('qtyMinusBtn'),
-        qtyPlusBtn: document.getElementById('qtyPlusBtn'),
-        modalQuantityInput: document.getElementById('modalQuantityInput'),
-        modalIdempotencyKey: document.getElementById('modalIdempotencyKey'),
-        regenIdempotencyBtn: document.getElementById('regenIdempotencyBtn'),
-        copyIdempotencyBtn: document.getElementById('copyIdempotencyBtn'),
-        reuseIdempotencyToggle: document.getElementById('reuseIdempotencyToggle'),
-        confirmBookingBtn: document.getElementById('confirmBookingBtn'),
-        confirmBookingSpinner: document.getElementById('confirmBookingSpinner'),
-        confirmBookingLabel: document.getElementById('confirmBookingLabel'),
-        modalStepperBox: document.getElementById('modalStepperBox'),
-        modalDuplicateBadge: document.getElementById('modalDuplicateBadge'),
-        step1Box: document.getElementById('step1Box'),
-        step2Box: document.getElementById('step2Box'),
-        step2Sub: document.getElementById('step2Sub'),
-        step3Box: document.getElementById('step3Box'),
-        step3Title: document.getElementById('step3Title'),
-        step3Sub: document.getElementById('step3Sub'),
-        stepperBookingId: document.getElementById('stepperBookingId'),
-        stepperCorrelationId: document.getElementById('stepperCorrelationId'),
-        stepperWorkerRow: document.getElementById('stepperWorkerRow'),
-        stepperWorkerId: document.getElementById('stepperWorkerId'),
-        stepperNoteText: document.getElementById('stepperNoteText'),
-        modalOpenQrBtn: document.getElementById('modalOpenQrBtn'),
-        modalRecheckBtn: document.getElementById('modalRecheckBtn'),
-        // User Modal
-        userModal: document.getElementById('userModal'),
-        closeUserModalBtn: document.getElementById('closeUserModalBtn'),
-        cancelUserModalBtn: document.getElementById('cancelUserModalBtn'),
-        switchUserForm: document.getElementById('switchUserForm'),
-        switchUserInput: document.getElementById('switchUserInput'),
+        modalEventVenue: document.getElementById('modalEventVenue'),
+        stepIndicator1: document.getElementById('stepIndicator1'),
+        stepIndicator2: document.getElementById('stepIndicator2'),
+        stepIndicator3: document.getElementById('stepIndicator3'),
+        bookingStep1: document.getElementById('bookingStep1'),
+        bookingStep2: document.getElementById('bookingStep2'),
+        bookingStep3: document.getElementById('bookingStep3'),
+        seatTiersChips: document.getElementById('seatTiersChips'),
+        seatMapContainer: document.getElementById('seatMapContainer'),
+        selectedSeatCountBadge: document.getElementById('selectedSeatCountBadge'),
+        selectedSeatsList: document.getElementById('selectedSeatsList'),
+        step1SubtotalText: document.getElementById('step1SubtotalText'),
+        goToStep2Btn: document.getElementById('goToStep2Btn'),
+        // Step 2
+        checkoutNameInput: document.getElementById('checkoutNameInput'),
+        checkoutEmailInput: document.getElementById('checkoutEmailInput'),
+        couponCodeInput: document.getElementById('couponCodeInput'),
+        applyCouponBtn: document.getElementById('applyCouponBtn'),
+        couponFeedback: document.getElementById('couponFeedback'),
+        paymentCountdownText: document.getElementById('paymentCountdownText'),
+        paymentQrTitle: document.getElementById('paymentQrTitle'),
+        paymentQrBox: document.getElementById('paymentQrBox'),
+        paymentMemoText: document.getElementById('paymentMemoText'),
+        step2SeatsText: document.getElementById('step2SeatsText'),
+        step2SubtotalText: document.getElementById('step2SubtotalText'),
+        step2DiscountRow: document.getElementById('step2DiscountRow'),
+        step2CouponName: document.getElementById('step2CouponName'),
+        step2DiscountText: document.getElementById('step2DiscountText'),
+        step2TotalText: document.getElementById('step2TotalText'),
+        backToStep1Btn: document.getElementById('backToStep1Btn'),
+        confirmPaymentBtn: document.getElementById('confirmPaymentBtn'),
+        confirmPaySpinner: document.getElementById('confirmPaySpinner'),
+        // Step 3
+        step3Processing: document.getElementById('step3Processing'),
+        step3Success: document.getElementById('step3Success'),
+        step3Failed: document.getElementById('step3Failed'),
+        step3BookingCode: document.getElementById('step3BookingCode'),
+        step3SeatsText: document.getElementById('step3SeatsText'),
+        step3TotalText: document.getElementById('step3TotalText'),
+        step3ViewTicketBtn: document.getElementById('step3ViewTicketBtn'),
+        step3CloseBtn: document.getElementById('step3CloseBtn'),
+        step3FailedReason: document.getElementById('step3FailedReason'),
+        step3RetrySeatsBtn: document.getElementById('step3RetrySeatsBtn'),
+        step3FailCloseBtn: document.getElementById('step3FailCloseBtn'),
+        // Auth Modal
+        authModal: document.getElementById('authModal'),
+        closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
+        authTabLoginBtn: document.getElementById('authTabLoginBtn'),
+        authTabRegisterBtn: document.getElementById('authTabRegisterBtn'),
+        loginForm: document.getElementById('loginForm'),
+        loginEmailInput: document.getElementById('loginEmailInput'),
+        loginPasswordInput: document.getElementById('loginPasswordInput'),
+        fillDemoCustomerBtn: document.getElementById('fillDemoCustomerBtn'),
+        registerForm: document.getElementById('registerForm'),
+        regNameInput: document.getElementById('regNameInput'),
+        regEmailInput: document.getElementById('regEmailInput'),
+        regPasswordInput: document.getElementById('regPasswordInput'),
+        googleGsiButtonWrap: document.getElementById('googleGsiButtonWrap'),
+        googleContinueBtn: document.getElementById('googleContinueBtn'),
+        googleQuickPanel: document.getElementById('googleQuickPanel'),
+        googleFallbackEmailInput: document.getElementById('googleFallbackEmailInput'),
+        googleFallbackSubmitBtn: document.getElementById('googleFallbackSubmitBtn'),
         // QR Modal
         qrModal: document.getElementById('qrModal'),
         qrEventName: document.getElementById('qrEventName'),
         qrCodeContainer: document.getElementById('qrCodeContainer'),
         qrBookingIdText: document.getElementById('qrBookingIdText'),
-        qrUserId: document.getElementById('qrUserId'),
-        qrQuantity: document.getElementById('qrQuantity'),
-        qrWorker: document.getElementById('qrWorker'),
-        qrUpdatedAt: document.getElementById('qrUpdatedAt'),
+        qrCustomerName: document.getElementById('qrCustomerName'),
+        qrSeats: document.getElementById('qrSeats'),
+        qrEventDate: document.getElementById('qrEventDate'),
+        qrTotalAmount: document.getElementById('qrTotalAmount'),
+        qrVenue: document.getElementById('qrVenue'),
         printTicketBtn: document.getElementById('printTicketBtn'),
-        downloadQrBtn: document.getElementById('downloadQrBtn'),
-        closeQrModalBtn: document.getElementById('closeQrModalBtn'),
-        // Demo Log Drawer
-        demoDrawerToggleBtn: document.getElementById('demoDrawerToggleBtn'),
-        demoLogDrawer: document.getElementById('demoLogDrawer'),
-        demoLogCountBadge: document.getElementById('demoLogCountBadge'),
-        demoLogsList: document.getElementById('demoLogsList'),
-        clearDemoLogsBtn: document.getElementById('clearDemoLogsBtn'),
-        closeDemoDrawerBtn: document.getElementById('closeDemoDrawerBtn')
+        downloadTicketBtn: document.getElementById('downloadTicketBtn'),
+        closeQrModalBtn: document.getElementById('closeQrModalBtn')
       };
 
-      function addDemoLog(message, level = 'info', meta = '') {
-        const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-        state.logs.unshift({ time, message, level, meta });
-        if (state.logs.length > 80) state.logs.pop();
-        el.demoLogCountBadge.textContent = String(state.logs.length);
-
-        const colorMap = {
-          success: 'text-emerald-400',
-          error: 'text-rose-400',
-          warn: 'text-amber-300',
-          info: 'text-sky-300'
-        };
-
-        el.demoLogsList.innerHTML = state.logs.map((item) => `
-          <li class="p-2 rounded-lg bg-slate-900/80 border border-slate-800/80 leading-relaxed">
-            <div>
-              <span class="text-slate-500">[${TF.escapeHtml(item.time)}]</span>
-              <span class="${colorMap[item.level] || colorMap.info}">${TF.escapeHtml(item.message)}</span>
-            </div>
-            ${item.meta ? `<div class="text-[10px] text-slate-400 mt-0.5 break-all">${TF.escapeHtml(item.meta)}</div>` : ''}
-          </li>
-        `).join('');
-      }
-
-      function syncUserUi() {
-        const userId = state.userId;
-        el.currentUserDisplay.textContent = userId;
-        el.userAvatarInitial.textContent = (userId[0] || 'U').toUpperCase();
-        el.myTicketsUserLabel.textContent = userId;
-        el.modalUserBadge.textContent = userId;
-      }
-
-      async function refreshHealth() {
-        const result = await TF.fetchHealthStatus();
-        const data = result.data || {};
-        const dbOk = data.database === 'Healthy';
-        const mqOk = data.rabbitmq === 'Healthy';
-
-        if (result.healthy) {
-          el.healthDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-          el.healthLabel.textContent = 'Hệ thống Online';
-          el.heroQueueStatus.textContent = `Hoạt động • ${data.details?.queueName || 'booking-requests'}`;
-        } else {
-          el.healthDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
-          el.healthLabel.textContent = 'Cảnh báo kết nối';
-          el.heroQueueStatus.textContent = mqOk ? 'Lỗi PostgreSQL' : 'Mất kết nối RabbitMQ';
+      function syncAuthUi() {
+        const user = state.user;
+        if (!user) {
+          el.openAuthBtn.classList.remove('hidden');
+          el.userMenuWrap.classList.add('hidden');
+          el.myTicketsSubtitle.textContent = 'Đăng nhập để đồng bộ và quản lý toàn bộ vé điện tử của bạn.';
+          return;
         }
 
-        el.healthDbText.textContent = dbOk ? 'Healthy' : 'Unhealthy';
-        el.healthDbText.className = `font-semibold ${dbOk ? 'text-emerald-600' : 'text-rose-600'}`;
+        el.openAuthBtn.classList.add('hidden');
+        el.userMenuWrap.classList.remove('hidden');
 
-        el.healthMqText.textContent = mqOk ? 'Healthy' : 'Unhealthy';
-        el.healthMqText.className = `font-semibold ${mqOk ? 'text-emerald-600' : 'text-rose-600'}`;
+        el.userDisplayName.textContent = user.fullName || user.email;
+        el.dropdownFullName.textContent = user.fullName || 'Khách hàng';
+        el.dropdownEmail.textContent = user.email;
 
-        const queue = data.details?.queueName || 'booking-requests';
-        const dlq = data.details?.deadLetterQueue || 'booking-requests.dlq';
-        el.healthQueueMeta.textContent = `Queue: ${queue} | DLQ: ${dlq}`;
+        if (user.avatarUrl) {
+          el.userAvatarBadge.innerHTML = `<img src="${TF.escapeHtml(user.avatarUrl)}" alt="" class="w-full h-full object-cover" />`;
+        } else {
+          el.userAvatarBadge.textContent = (user.fullName || user.email || 'U')[0].toUpperCase();
+        }
+
+        el.dropdownAdminLink.classList.toggle('hidden', user.role !== 'Admin');
+        el.myTicketsSubtitle.textContent = `Hiển thị vé điện tử của tài khoản ${user.email}`;
+      }
+
+      function syncHeroBanner() {
+        const openEvents = state.events.filter((e) => e.availableTickets > 0);
+        el.heroOpenCount.textContent = String(openEvents.length);
+
+        const featured = openEvents[0] || state.events[0];
+        if (!featured) return;
+
+        const dateParts = TF.formatEventDateParts(featured.eventDate);
+        el.heroEventTitle.textContent = featured.name;
+        el.heroEventDesc.textContent = featured.description || '';
+        el.heroEventDate.textContent = dateParts.full;
+        el.heroEventVenue.textContent = featured.venue;
+        el.heroEventPrice.textContent = featured.minPrice > 0 ? TF.formatVnd(featured.minPrice) : 'Miễn phí';
+        el.heroEventImage.src = featured.imageUrl || '/images/cover-acoustic.svg';
+        el.heroBookBtn.onclick = () => openBookingModal(featured.id);
       }
 
       function getFilteredAndSortedEvents() {
         const q = state.search.trim().toLowerCase();
         let list = state.events.filter((ev) => {
+          if (state.category !== 'all' && ev.category !== state.category) {
+            return false;
+          }
           if (q) {
-            const hay = `${ev.name} ${ev.venue} ${ev.description}`.toLowerCase();
+            const hay = `${ev.name} ${ev.venue} ${ev.description} ${ev.category}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
-          if (state.filter === 'available') return ev.availableTickets > 0;
-          if (state.filter === 'low') return ev.availableTickets > 0 && ev.availableTickets < 5;
-          if (state.filter === 'soldout') return ev.availableTickets <= 0;
           return true;
         });
 
         list = [...list];
         if (state.sort === 'upcoming') {
           list.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
-        } else if (state.sort === 'most-tickets') {
-          list.sort((a, b) => b.availableTickets - a.availableTickets);
+        } else if (state.sort === 'price-asc') {
+          list.sort((a, b) => (a.minPrice || 0) - (b.minPrice || 0));
         } else {
-          list.sort((a, b) => b.id - a.id);
+          list.sort((a, b) => {
+            const aOpen = a.availableTickets > 0 ? 1 : 0;
+            const bOpen = b.availableTickets > 0 ? 1 : 0;
+            if (aOpen !== bOpen) return bOpen - aOpen;
+            return a.id - b.id;
+          });
         }
         return list;
       }
 
-      function updateHeroAndFilterCounts() {
-        const openEvents = state.events.filter((e) => e.availableTickets > 0).length;
-        const totalAvail = state.events.reduce((acc, e) => acc + Math.max(0, e.availableTickets || 0), 0);
-        const lowCount = state.events.filter((e) => e.availableTickets > 0 && e.availableTickets < 5).length;
-        const soldOutCount = state.events.filter((e) => e.availableTickets <= 0).length;
-
-        el.heroOpenEvents.textContent = `${openEvents} / ${state.events.length}`;
-        el.heroTotalTickets.textContent = totalAvail.toLocaleString('vi-VN');
-        el.countAll.textContent = String(state.events.length);
-        el.countAvailable.textContent = String(openEvents);
-        el.countLow.textContent = String(lowCount);
-        el.countSoldout.textContent = String(soldOutCount);
-      }
-
       function renderEvents() {
-        updateHeroAndFilterCounts();
+        syncHeroBanner();
         const items = getFilteredAndSortedEvents();
 
         if (!items.length) {
           el.eventsGrid.innerHTML = `
             <div class="col-span-full py-16 px-6 text-center bg-white rounded-3xl border border-dashed border-slate-300">
               <p class="text-base font-bold text-slate-700">Không tìm thấy sự kiện phù hợp</p>
-              <p class="text-xs text-slate-500 mt-1">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm, hoặc tạo sự kiện mới từ Admin Portal.</p>
+              <p class="text-xs text-slate-500 mt-1">Vui lòng thử từ khóa hoặc danh mục khác.</p>
             </div>
           `;
           return;
         }
 
         el.eventsGrid.innerHTML = items.map((ev) => {
-          const theme = TF.getEventCoverTheme(ev);
           const avail = TF.getEventAvailabilityMeta(ev);
           const dateParts = TF.formatEventDateParts(ev.eventDate);
           const total = Math.max(ev.totalTickets, 1);
           const remainPercent = Math.max(0, Math.min(100, Math.round((ev.availableTickets / total) * 100)));
+          const priceLabel = ev.availableTickets <= 0
+            ? 'Đã hết vé'
+            : `Chỉ từ ${TF.formatVnd(ev.minPrice || 0)}`;
 
           return `
             <article data-open-event="${ev.id}"
                      class="group bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col cursor-pointer">
-              <div class="relative h-40 p-5 bg-gradient-to-br ${theme.gradient} text-white flex flex-col justify-between overflow-hidden">
-                <div class="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
-                <div class="relative z-10 flex items-start justify-between gap-2">
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${theme.accent} backdrop-blur-sm">${TF.escapeHtml(theme.tag)} • #${ev.id}</span>
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${avail.badgeClass} backdrop-blur-sm">${TF.escapeHtml(avail.label)}</span>
+              <div class="relative h-44 bg-slate-900 overflow-hidden">
+                <img src="${TF.escapeHtml(ev.imageUrl || '/images/cover-acoustic.svg')}" alt="${TF.escapeHtml(ev.name)}"
+                     class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-black/20"></div>
+                <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/50 text-white backdrop-blur-sm border border-white/15">
+                    ${TF.escapeHtml(ev.category || 'Sự kiện')}
+                  </span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${avail.badgeClass} backdrop-blur-sm">
+                    ${TF.escapeHtml(avail.label)}
+                  </span>
                 </div>
-                <div class="relative z-10 flex items-end justify-between gap-3">
-                  <div class="px-3 py-1.5 rounded-2xl bg-black/25 backdrop-blur-md border border-white/15 text-center leading-tight">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-white/80">${TF.escapeHtml(dateParts.month)}</div>
-                    <div class="text-lg font-extrabold">${TF.escapeHtml(dateParts.day)}</div>
+                <div class="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between text-white">
+                  <div class="text-xs font-semibold text-emerald-300">
+                    ${TF.escapeHtml(dateParts.dateText)}
                   </div>
-                  <div class="text-right text-xs font-semibold text-white/90">
+                  <div class="text-xs font-bold bg-black/45 px-2.5 py-1 rounded-lg backdrop-blur-sm">
                     ${TF.escapeHtml(dateParts.time)}
                   </div>
                 </div>
@@ -852,43 +1075,40 @@
 
               <div class="p-5 flex-1 flex flex-col justify-between gap-4">
                 <div class="space-y-2">
-                  <h3 class="text-base font-extrabold text-slate-900 group-hover:text-indigo-700 transition line-clamp-2 leading-snug">
+                  <h3 class="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition line-clamp-2 leading-snug">
                     ${TF.escapeHtml(ev.name)}
                   </h3>
                   <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                    ${TF.escapeHtml(ev.description || 'Sự kiện nổi bật trên TicketFlow.')}
+                    ${TF.escapeHtml(ev.description || '')}
                   </p>
-                  <div class="pt-1.5 space-y-1 text-xs text-slate-600">
-                    <div class="flex items-start gap-1.5">
-                      <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      <span class="line-clamp-1">${TF.escapeHtml(ev.venue)}</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                      <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span>${TF.escapeHtml(dateParts.full)}</span>
-                    </div>
+                  <div class="flex items-start gap-1.5 text-xs text-slate-600 pt-1">
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span class="line-clamp-1">${TF.escapeHtml(ev.venue)}</span>
                   </div>
                 </div>
 
                 <div class="space-y-3 pt-3 border-t border-slate-100">
-                  <div>
-                    <div class="flex items-center justify-between text-xs mb-1.5">
-                      <span class="text-slate-500 font-medium">Tình trạng vé</span>
-                      <span class="font-extrabold ${ev.availableTickets <= 0 ? 'text-rose-600' : 'text-slate-900'}">${ev.availableTickets} / ${ev.totalTickets} vé</span>
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-[11px] text-slate-500">Giá vé</div>
+                      <div class="text-sm font-extrabold ${ev.availableTickets <= 0 ? 'text-rose-600' : 'text-emerald-600'}">
+                        ${TF.escapeHtml(priceLabel)}
+                      </div>
                     </div>
-                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div class="h-full ${avail.barClass} transition-all duration-300" style="width: ${remainPercent}%"></div>
+                    <div class="text-right text-[11px] text-slate-500">
+                      <div>Còn lại</div>
+                      <div class="font-bold text-slate-800">${ev.availableTickets} / ${ev.totalTickets}</div>
                     </div>
                   </div>
-
+                  <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full ${avail.barClass} transition-all duration-300" style="width: ${remainPercent}%"></div>
+                  </div>
                   <button type="button"
-                          class="w-full py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer ${ev.availableTickets <= 0 ? 'bg-slate-100 text-slate-600 group-hover:bg-slate-200' : 'bg-indigo-600 text-white group-hover:bg-indigo-700 shadow-sm'}">
-                    ${ev.availableTickets <= 0 ? 'Xem chi tiết (Hết vé)' : 'Xem & Đặt vé'}
+                          class="w-full py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer ${ev.availableTickets <= 0 ? 'bg-slate-100 text-slate-500' : 'bg-emerald-600 text-white group-hover:bg-emerald-700 shadow-sm'}">
+                    ${ev.availableTickets <= 0 ? 'Đã hết vé' : 'Chọn ghế & Đặt vé'}
                   </button>
                 </div>
               </div>
@@ -898,42 +1118,47 @@
 
         el.eventsGrid.querySelectorAll('[data-open-event]').forEach((card) => {
           card.addEventListener('click', () => {
-            const eventId = Number(card.getAttribute('data-open-event'));
-            openBookingModal(eventId);
+            openBookingModal(Number(card.getAttribute('data-open-event')));
           });
         });
       }
 
       async function loadEvents() {
-        el.refreshEventsIcon.classList.add('animate-spin');
         try {
           const res = await TF.apiRequest('/events');
           state.events = Array.isArray(res.data) ? res.data : [];
           renderEvents();
-          if (state.activeEvent) {
-            const refreshed = state.events.find((e) => e.id === state.activeEvent.id);
-            if (refreshed) {
-              state.activeEvent = refreshed;
-              syncModalAvailability();
-            }
-          }
         } catch (err) {
-          addDemoLog(`Lỗi tải GET /events: ${err.message}`, 'error', `CorrelationId=${err.correlationId || '-'}`);
-          el.eventsGrid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-rose-600 bg-rose-50 rounded-2xl border border-rose-200">Không thể tải sự kiện: ${TF.escapeHtml(err.message)}</div>`;
-        } finally {
-          el.refreshEventsIcon.classList.remove('animate-spin');
+          el.eventsGrid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-rose-600 bg-rose-50 rounded-2xl border border-rose-200">${TF.escapeHtml(err.message)}</div>`;
         }
       }
 
       function renderMyTickets() {
         el.navTicketCount.textContent = String(state.bookings.length);
+        el.dropdownTicketCount.textContent = String(state.bookings.length);
         el.myTicketsCountBadge.textContent = `${state.bookings.length} đơn`;
+
+        if (!state.user) {
+          el.myTicketsGrid.innerHTML = `
+            <div class="col-span-full py-12 px-6 text-center bg-white rounded-3xl border border-dashed border-slate-300 space-y-3">
+              <p class="text-sm font-bold text-slate-800">Bạn chưa đăng nhập tài khoản</p>
+              <p class="text-xs text-slate-500">Đăng nhập hoặc tạo tài khoản nhanh để xem toàn bộ vé điện tử đã đặt.</p>
+              <button type="button" id="inlineLoginCtaBtn"
+                      class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer">
+                Đăng nhập ngay
+              </button>
+            </div>
+          `;
+          const cta = document.getElementById('inlineLoginCtaBtn');
+          if (cta) cta.addEventListener('click', () => openAuthModal('login'));
+          return;
+        }
 
         if (!state.bookings.length) {
           el.myTicketsGrid.innerHTML = `
             <div class="col-span-full py-12 px-6 text-center bg-white rounded-3xl border border-dashed border-slate-300">
-              <p class="text-sm font-bold text-slate-700">Chưa có vé nào cho ${TF.escapeHtml(state.userId)}</p>
-              <p class="text-xs text-slate-500 mt-1">Chọn một sự kiện ở trên để đặt vé và nhận vé điện tử QR ngay.</p>
+              <p class="text-sm font-bold text-slate-700">Bạn chưa đặt vé sự kiện nào</p>
+              <p class="text-xs text-slate-500 mt-1">Hãy khám phá các sự kiện nổi bật phía trên và chọn vị trí ghế đẹp nhất.</p>
             </div>
           `;
           return;
@@ -941,393 +1166,649 @@
 
         el.myTicketsGrid.innerHTML = state.bookings.map((b) => {
           const meta = TF.getStatusMeta(b.status);
-          const shortId = `${String(b.bookingId).slice(0, 8)}...${String(b.bookingId).slice(-4)}`;
-          const workerText = b.processedByWorker || 'Đang chờ Worker';
+          const canOpenQr = TF.isOrderOk(b.status);
+          const dateParts = TF.formatEventDateParts(b.eventDate);
+          const shortCode = String(b.bookingId).slice(0, 8).toUpperCase();
 
           return `
             <article class="relative bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden">
               <div class="h-1.5 w-full bg-gradient-to-r ${meta.stripeClass}"></div>
-
-              <div class="p-5 space-y-3.5">
+              <div class="p-5 space-y-4">
                 <div class="flex items-start justify-between gap-3">
                   <div class="space-y-1 min-w-0">
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                       <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${meta.badgeClass}">
                         <span class="w-1.5 h-1.5 rounded-full ${meta.dotClass}"></span>
                         <span>${TF.escapeHtml(meta.label)}</span>
                       </span>
-                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${b.quantity} vé</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">Mã #${TF.escapeHtml(shortCode)}</span>
                     </div>
                     <h3 class="text-base font-extrabold text-slate-900 truncate">${TF.escapeHtml(b.eventName || ('Sự kiện #' + b.eventId))}</h3>
+                    <p class="text-xs text-slate-500 truncate">${TF.escapeHtml(b.eventVenue || '')}</p>
                   </div>
 
-                  ${b.status === 'Confirmed' ? `
+                  ${canOpenQr ? `
                     <button type="button" data-open-qr="${TF.escapeHtml(b.bookingId)}"
-                            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                      </svg>
-                      <span>Mở vé QR</span>
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                      <span>Xem vé điện tử</span>
                     </button>
                   ` : ''}
                 </div>
 
-                <!-- Ticket Perforation Divider -->
-                <div class="relative flex items-center py-1">
+                <div class="relative flex items-center py-0.5">
                   <span class="w-5 h-5 rounded-full bg-slate-50 border border-slate-200 -ml-8 shrink-0"></span>
                   <div class="w-full border-t border-dashed border-slate-300"></div>
                   <span class="w-5 h-5 rounded-full bg-slate-50 border border-slate-200 -mr-8 shrink-0"></span>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <div class="flex items-center justify-between sm:justify-start gap-2">
-                    <span class="text-slate-500">Mã đơn:</span>
-                    <code class="font-mono text-slate-800 bg-slate-100 px-2 py-0.5 rounded">${TF.escapeHtml(shortId)}</code>
-                    <button type="button" data-copy-id="${TF.escapeHtml(b.bookingId)}"
-                            class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">Copy</button>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span class="text-slate-500 block">Ghế đã đặt</span>
+                    <strong class="text-emerald-700 font-bold">${TF.escapeHtml(b.seatCodes || `${b.quantity} vé`)}</strong>
                   </div>
-                  <div class="flex items-center justify-between sm:justify-end gap-2">
-                    <span class="text-slate-500">Worker:</span>
-                    <code class="font-mono text-[11px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 truncate max-w-[170px]" title="${TF.escapeHtml(workerText)}">${TF.escapeHtml(workerText)}</code>
+                  <div>
+                    <span class="text-slate-500 block">Ngày diễn ra</span>
+                    <strong class="text-slate-800">${TF.escapeHtml(dateParts.dateText)}</strong>
+                  </div>
+                  <div>
+                    <span class="text-slate-500 block">Tổng thanh toán</span>
+                    <strong class="text-slate-900 font-extrabold">${TF.escapeHtml(TF.formatVnd(b.totalAmount))}</strong>
                   </div>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
-                  <span>${TF.escapeHtml(b.note || '—')}</span>
-                  <span>${TF.escapeHtml(TF.formatDateTime(b.updatedAt || b.createdAt))}</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                  <span>${TF.escapeHtml(b.note || '')}</span>
+                  <span>${TF.escapeHtml(b.paymentMethod || 'VietQR')} • ${TF.escapeHtml(TF.formatDateTime(b.updatedAt || b.createdAt))}</span>
                 </div>
               </div>
             </article>
           `;
         }).join('');
 
-        el.myTicketsGrid.querySelectorAll('[data-copy-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            TF.copyToClipboard(btn.getAttribute('data-copy-id'), 'Booking ID');
-          });
-        });
-
         el.myTicketsGrid.querySelectorAll('[data-open-qr]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const bookingId = btn.getAttribute('data-open-qr');
-            const booking = state.bookings.find((x) => x.bookingId === bookingId);
+            const id = btn.getAttribute('data-open-qr');
+            const booking = state.bookings.find((x) => x.bookingId === id);
             if (booking) openQrModal(booking);
           });
         });
       }
 
       async function loadMyTickets() {
+        if (!state.user) {
+          state.bookings = [];
+          renderMyTickets();
+          return;
+        }
         try {
-          const res = await TF.apiRequest(`/users/${encodeURIComponent(state.userId)}/bookings`);
+          const res = await TF.apiRequest('/my/bookings');
           state.bookings = Array.isArray(res.data) ? res.data : [];
           renderMyTickets();
-        } catch (err) {
-          addDemoLog(`Lỗi tải vé của ${state.userId}: ${err.message}`, 'error');
-          el.myTicketsGrid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-rose-600 bg-rose-50 rounded-2xl border border-rose-200">${TF.escapeHtml(err.message)}</div>`;
+        } catch {
+          state.bookings = [];
+          renderMyTickets();
         }
       }
 
-      function syncModalAvailability() {
-        const ev = state.activeEvent;
-        if (!ev) return;
+      // ==============================================================
+      // BOOKING MODAL (3 STEPS)
+      // ==============================================================
 
-        const theme = TF.getEventCoverTheme(ev);
-        const avail = TF.getEventAvailabilityMeta(ev);
-        const total = Math.max(ev.totalTickets, 1);
-        const remainPercent = Math.max(0, Math.min(100, Math.round((ev.availableTickets / total) * 100)));
+      function setBookingStep(step) {
+        el.bookingStep1.classList.toggle('hidden', step !== 1);
+        el.bookingStep2.classList.toggle('hidden', step !== 2);
+        el.bookingStep3.classList.toggle('hidden', step !== 3);
 
-        el.modalEventCover.className = `relative p-6 text-white bg-gradient-to-br ${theme.gradient}`;
-        el.modalEventIdPill.textContent = `Event #${ev.id}`;
-        el.modalEventStatusPill.className = `px-2.5 py-0.5 rounded-full ${avail.badgeClass}`;
-        el.modalEventStatusPill.textContent = avail.label;
-        el.modalEventName.textContent = ev.name;
-        el.modalEventDescription.textContent = ev.description || 'Sự kiện nổi bật trên TicketFlow.';
-        el.modalEventVenue.textContent = ev.venue;
-        el.modalEventDate.textContent = TF.formatDateTime(ev.eventDate);
-        el.modalTicketsCount.textContent = `${ev.availableTickets} / ${ev.totalTickets}`;
-        el.modalTicketsBar.className = `h-full ${avail.barClass} transition-all duration-300`;
-        el.modalTicketsBar.style.width = `${remainPercent}%`;
+        const activeCls = 'flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
+        const doneCls = 'flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 font-semibold';
+        const idleCls = 'flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-400 font-semibold';
 
-        const maxQty = Math.max(1, ev.availableTickets);
-        el.modalQuantityInput.max = String(maxQty);
-        let currentQty = Number(el.modalQuantityInput.value) || 1;
-        if (currentQty < 1) currentQty = 1;
-        if (ev.availableTickets > 0 && currentQty > maxQty) currentQty = maxQty;
-        el.modalQuantityInput.value = String(currentQty);
-
-        const isSoldOut = ev.availableTickets <= 0;
-        el.qtyMinusBtn.disabled = isSoldOut || currentQty <= 1;
-        el.qtyPlusBtn.disabled = isSoldOut || currentQty >= ev.availableTickets;
-        el.modalQuantityInput.disabled = isSoldOut;
-        el.confirmBookingBtn.disabled = isSoldOut;
-        el.confirmBookingLabel.textContent = isSoldOut ? 'Sự kiện đã hết vé' : 'Xác nhận đặt vé';
+        el.stepIndicator1.className = step === 1 ? activeCls : doneCls;
+        el.stepIndicator2.className = step === 2 ? activeCls : (step > 2 ? doneCls : idleCls);
+        el.stepIndicator3.className = step === 3 ? activeCls : idleCls;
       }
 
-      function setIdempotencyKey(newKey) {
-        state.idempotencyKey = newKey || TF.generateUuid();
-        el.modalIdempotencyKey.textContent = state.idempotencyKey;
+      function stopCountdown() {
+        if (state.countdownTimer) {
+          clearInterval(state.countdownTimer);
+          state.countdownTimer = null;
+        }
       }
 
-      function openBookingModal(eventId) {
+      function stopBackupTimer() {
+        if (state.backupStatusTimer) {
+          clearTimeout(state.backupStatusTimer);
+          state.backupStatusTimer = null;
+        }
+      }
+
+      function startCountdown() {
+        stopCountdown();
+        state.countdownSeconds = 600;
+        const render = () => {
+          const m = String(Math.floor(state.countdownSeconds / 60)).padStart(2, '0');
+          const s = String(state.countdownSeconds % 60).padStart(2, '0');
+          el.paymentCountdownText.textContent = `${m}:${s}`;
+        };
+        render();
+        state.countdownTimer = setInterval(() => {
+          state.countdownSeconds = Math.max(0, state.countdownSeconds - 1);
+          render();
+          if (state.countdownSeconds === 0) {
+            stopCountdown();
+            TF.showToast('Hết thời gian giữ chỗ. Vui lòng chọn lại ghế.', 'warn');
+            setBookingStep(1);
+            if (state.activeEvent) loadEventSeats(state.activeEvent.id);
+          }
+        }, 1000);
+      }
+
+      function getSelectedSeats() {
+        const allSeats = state.seatMapData?.seats || [];
+        return allSeats.filter((s) => state.selectedSeatIds.includes(s.id));
+      }
+
+      function renderSeatMap() {
+        const data = state.seatMapData;
+        if (!data) return;
+
+        el.seatTiersChips.innerHTML = (data.tiers || []).map((t) => {
+          const zs = TF.getZoneStyle(t.zone, t.price);
+          return `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${zs.chip}">
+              <span class="w-2 h-2 rounded-full ${zs.dot}"></span>
+              <span>${TF.escapeHtml(t.zone)}: ${TF.escapeHtml(TF.formatVnd(t.price))} (${t.availableCount} trống)</span>
+            </span>
+          `;
+        }).join('');
+
+        // Group seats by Zone
+        const zones = [];
+        const zoneMap = new Map();
+        (data.seats || []).forEach((s) => {
+          const key = `${s.zone}__${s.price}`;
+          if (!zoneMap.has(key)) {
+            const group = { zone: s.zone, price: s.price, seats: [] };
+            zoneMap.set(key, group);
+            zones.push(group);
+          }
+          zoneMap.get(key).seats.push(s);
+        });
+
+        el.seatMapContainer.innerHTML = zones.map((g) => {
+          const zs = TF.getZoneStyle(g.zone, g.price);
+          return `
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-extrabold text-slate-800">${TF.escapeHtml(g.zone)}</span>
+                <span class="font-bold text-emerald-700">${TF.escapeHtml(TF.formatVnd(g.price))} / ghế</span>
+              </div>
+              <div class="grid grid-cols-6 sm:grid-cols-8 gap-2">
+                ${g.seats.map((s) => {
+                  const isSold = s.status !== 'Available';
+                  const isSelected = state.selectedSeatIds.includes(s.id);
+                  let cls = 'py-2 px-1 rounded-lg text-[11px] font-bold border-2 text-center transition ';
+                  if (isSold) {
+                    cls += 'bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed line-through';
+                  } else if (isSelected) {
+                    cls += 'bg-emerald-600 border-emerald-700 text-white shadow-sm scale-[1.03] cursor-pointer';
+                  } else {
+                    cls += `${zs.seatAvail} cursor-pointer`;
+                  }
+                  return `
+                    <button type="button" data-seat-id="${s.id}" ${isSold ? 'disabled' : ''} class="${cls}"
+                            title="${TF.escapeHtml(s.seatCode)} • ${TF.escapeHtml(s.zone)} • ${TF.escapeHtml(TF.formatVnd(s.price))}">
+                      ${TF.escapeHtml(s.seatCode)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        el.seatMapContainer.querySelectorAll('[data-seat-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const seatId = Number(btn.getAttribute('data-seat-id'));
+            toggleSeatSelection(seatId);
+          });
+        });
+
+        renderSelectedSummary();
+      }
+
+      function toggleSeatSelection(seatId) {
+        const idx = state.selectedSeatIds.indexOf(seatId);
+        if (idx >= 0) {
+          state.selectedSeatIds.splice(idx, 1);
+        } else {
+          if (state.selectedSeatIds.length >= 6) {
+            TF.showToast('Mỗi đơn đặt tối đa 6 ghế để đảm bảo trải nghiệm tốt nhất.', 'warn');
+            return;
+          }
+          state.selectedSeatIds.push(seatId);
+        }
+        state.appliedCoupon = null;
+        renderSeatMap();
+      }
+
+      function renderSelectedSummary() {
+        const seats = getSelectedSeats();
+        const subtotal = seats.reduce((sum, s) => sum + Number(s.price || 0), 0);
+
+        el.selectedSeatCountBadge.textContent = `${seats.length} ghế`;
+        el.step1SubtotalText.textContent = TF.formatVnd(subtotal);
+        el.goToStep2Btn.disabled = seats.length === 0;
+
+        if (!seats.length) {
+          el.selectedSeatsList.innerHTML = `
+            <div class="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl bg-white">
+              Nhấn trực tiếp vào ghế trống trên sơ đồ để chọn chỗ ngồi mong muốn (tối đa 6 ghế/lần).
+            </div>
+          `;
+          return;
+        }
+
+        el.selectedSeatsList.innerHTML = seats.map((s) => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+            <div>
+              <span class="font-extrabold text-slate-900">${TF.escapeHtml(s.seatCode)}</span>
+              <span class="text-slate-500 ml-1">(${TF.escapeHtml(s.zone)})</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <strong class="text-emerald-700">${TF.escapeHtml(TF.formatVnd(s.price))}</strong>
+              <button type="button" data-remove-seat="${s.id}" class="text-slate-400 hover:text-rose-600 font-bold cursor-pointer">×</button>
+            </div>
+          </div>
+        `).join('');
+
+        el.selectedSeatsList.querySelectorAll('[data-remove-seat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            toggleSeatSelection(Number(btn.getAttribute('data-remove-seat')));
+          });
+        });
+      }
+
+      async function loadEventSeats(eventId) {
+        try {
+          const res = await TF.apiRequest(`/events/${eventId}/seats`);
+          state.seatMapData = res.data;
+          // Prune selected seats that became sold
+          const availableSet = new Set(
+            (state.seatMapData.seats || [])
+              .filter((s) => s.status === 'Available')
+              .map((s) => s.id)
+          );
+          state.selectedSeatIds = state.selectedSeatIds.filter((id) => availableSet.has(id));
+          renderSeatMap();
+        } catch (err) {
+          el.seatMapContainer.innerHTML = `<div class="py-8 text-center text-sm text-rose-600">${TF.escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      async function openBookingModal(eventId) {
         const ev = state.events.find((e) => e.id === eventId);
         if (!ev) return;
 
-        stopPolling();
+        stopCountdown();
+        stopBackupTimer();
         state.activeEvent = ev;
+        state.selectedSeatIds = [];
+        state.appliedCoupon = null;
         state.activeBookingId = null;
         state.activeBookingDetail = null;
-        el.modalQuantityInput.value = '1';
-        el.modalStepperBox.classList.add('hidden');
-        el.modalOpenQrBtn.classList.add('hidden');
-        el.modalRecheckBtn.classList.add('hidden');
-        el.modalDuplicateBadge.classList.add('hidden');
-        el.reuseIdempotencyToggle.checked = false;
-        setIdempotencyKey(TF.generateUuid());
-        syncUserUi();
-        syncModalAvailability();
+        state.checkoutToken = TF.generateUuid();
 
+        const avail = TF.getEventAvailabilityMeta(ev);
+        const dateParts = TF.formatEventDateParts(ev.eventDate);
+        el.modalEventCategory.textContent = ev.category || 'Sự kiện';
+        el.modalEventStatusPill.textContent = avail.label;
+        el.modalEventStatusPill.className = `px-2.5 py-0.5 rounded-full font-bold ${avail.badgeClass}`;
+        el.modalEventName.textContent = ev.name;
+        el.modalEventDate.textContent = dateParts.full;
+        el.modalEventVenue.textContent = ev.venue;
+
+        el.couponCodeInput.value = '';
+        el.couponFeedback.classList.add('hidden');
+        setBookingStep(1);
         el.bookingModal.classList.remove('hidden');
-        addDemoLog(`Mở chi tiết sự kiện #${ev.id}: "${ev.name}" (còn ${ev.availableTickets} vé).`);
+
+        await loadEventSeats(ev.id);
       }
 
       function closeBookingModal() {
-        stopPolling();
+        stopCountdown();
+        stopBackupTimer();
         el.bookingModal.classList.add('hidden');
         state.activeEvent = null;
       }
 
-      function updateStepperUi({ bookingId, correlationId, status, note, worker, isDuplicate, pollingAttempt, maxAttempts, finished }) {
-        el.modalStepperBox.classList.remove('hidden');
-        el.modalDuplicateBadge.classList.toggle('hidden', !isDuplicate);
-        el.stepperBookingId.textContent = bookingId || '—';
-        el.stepperCorrelationId.textContent = correlationId || '—';
-        el.stepperNoteText.textContent = note || '';
+      function renderPaymentStep() {
+        const seats = getSelectedSeats();
+        const subtotal = seats.reduce((sum, s) => sum + Number(s.price || 0), 0);
+        const discount = state.appliedCoupon ? Number(state.appliedCoupon.discountAmount || 0) : 0;
+        const total = Math.max(0, subtotal - discount);
 
-        if (worker) {
-          el.stepperWorkerRow.classList.remove('hidden');
-          el.stepperWorkerId.textContent = worker;
-        } else {
-          el.stepperWorkerRow.classList.add('hidden');
+        if (state.user) {
+          if (!el.checkoutNameInput.value) el.checkoutNameInput.value = state.user.fullName || '';
+          if (!el.checkoutEmailInput.value) el.checkoutEmailInput.value = state.user.email || '';
         }
 
-        if (status === 'Confirmed') {
-          el.step2Box.className = 'p-2 rounded-xl border bg-white border-emerald-200 text-emerald-700';
-          el.step2Sub.textContent = 'Đã xử lý';
-          el.step3Box.className = 'p-2 rounded-xl border bg-emerald-50 border-emerald-300 text-emerald-800';
-          el.step3Title.textContent = '3. Confirmed';
-          el.step3Sub.textContent = 'Thành công';
-          el.modalOpenQrBtn.classList.remove('hidden');
-          el.modalRecheckBtn.classList.add('hidden');
-        } else if (status === 'Rejected') {
-          el.step2Box.className = 'p-2 rounded-xl border bg-white border-rose-200 text-rose-700';
-          el.step2Sub.textContent = 'Đã xử lý';
-          el.step3Box.className = 'p-2 rounded-xl border bg-rose-50 border-rose-300 text-rose-800';
-          el.step3Title.textContent = '3. Rejected';
-          el.step3Sub.textContent = 'Bị từ chối';
-          el.modalOpenQrBtn.classList.add('hidden');
-          el.modalRecheckBtn.classList.add('hidden');
+        el.step2SeatsText.textContent = seats.map((s) => s.seatCode).join(', ');
+        el.step2SubtotalText.textContent = TF.formatVnd(subtotal);
+        el.step2TotalText.textContent = TF.formatVnd(total);
+
+        if (state.appliedCoupon && discount > 0) {
+          el.step2DiscountRow.classList.remove('hidden');
+          el.step2CouponName.textContent = state.appliedCoupon.code;
+          el.step2DiscountText.textContent = `-${TF.formatVnd(discount)}`;
         } else {
-          el.step2Box.className = 'p-2 rounded-xl border bg-amber-50 border-amber-300 text-amber-800';
-          el.step2Sub.textContent = finished ? 'Vẫn Pending' : `Polling (${pollingAttempt || 0}/${maxAttempts || 15})`;
-          el.step3Box.className = 'p-2 rounded-xl border bg-white border-slate-200 text-slate-400';
-          el.step3Title.textContent = '3. Hoàn tất';
-          el.step3Sub.textContent = 'Đang chờ...';
-          el.modalOpenQrBtn.classList.add('hidden');
-          el.modalRecheckBtn.classList.toggle('hidden', !finished);
+          el.step2DiscountRow.classList.add('hidden');
+        }
+
+        const methodLabels = {
+          VietQR: 'Quét mã VietQR để thanh toán',
+          MoMo: 'Quét mã bằng Ví MoMo',
+          ZaloPay: 'Quét mã bằng ZaloPay'
+        };
+        el.paymentQrTitle.textContent = methodLabels[state.paymentMethod] || methodLabels.VietQR;
+
+        const memo = `TF-${state.activeEvent?.id || 0}-${seats.map((s) => s.seatCode).join('')}`.slice(0, 22).toUpperCase();
+        el.paymentMemoText.textContent = memo;
+
+        el.paymentQrBox.innerHTML = '';
+        if (typeof window.QRCode === 'function') {
+          new window.QRCode(el.paymentQrBox, {
+            text: `TICKETFLOW|${state.paymentMethod}|${total}|${memo}`,
+            width: 148,
+            height: 148,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff'
+          });
         }
       }
 
-      function stopPolling() {
-        if (state.pollTimer) {
-          clearTimeout(state.pollTimer);
-          state.pollTimer = null;
+      async function applyCoupon(codeRaw) {
+        const code = String(codeRaw || el.couponCodeInput.value || '').trim().toUpperCase();
+        el.couponCodeInput.value = code;
+        const seats = getSelectedSeats();
+        const subtotal = seats.reduce((sum, s) => sum + Number(s.price || 0), 0);
+
+        if (!code) {
+          state.appliedCoupon = null;
+          el.couponFeedback.classList.add('hidden');
+          renderPaymentStep();
+          return;
+        }
+
+        try {
+          const res = await TF.apiRequest('/coupons/validate', {
+            method: 'POST',
+            body: { code, subtotalAmount: subtotal }
+          });
+          const data = res.data;
+          el.couponFeedback.classList.remove('hidden');
+          if (data.valid) {
+            state.appliedCoupon = data;
+            el.couponFeedback.className = 'text-xs font-semibold text-emerald-700';
+            el.couponFeedback.textContent = data.message;
+          } else {
+            state.appliedCoupon = null;
+            el.couponFeedback.className = 'text-xs font-semibold text-rose-600';
+            el.couponFeedback.textContent = data.message;
+          }
+          renderPaymentStep();
+        } catch (err) {
+          state.appliedCoupon = null;
+          el.couponFeedback.classList.remove('hidden');
+          el.couponFeedback.className = 'text-xs font-semibold text-rose-600';
+          el.couponFeedback.textContent = err.message;
+          renderPaymentStep();
         }
       }
 
-      function startPollingBooking(bookingId, correlationId, isDuplicate) {
-        stopPolling();
-        const maxAttempts = 15;
-        let attempt = 0;
+      function proceedToPaymentStep() {
+        const seats = getSelectedSeats();
+        if (!seats.length) {
+          TF.showToast('Vui lòng chọn ít nhất 1 ghế.', 'warn');
+          return;
+        }
 
-        const poll = async () => {
-          attempt += 1;
+        if (!state.user) {
+          state.resumeAfterAuth = true;
+          TF.showToast('Vui lòng đăng nhập nhanh để giữ ghế và nhận vé điện tử.', 'info');
+          openAuthModal('login');
+          return;
+        }
+
+        el.checkoutNameInput.value = state.user.fullName || '';
+        el.checkoutEmailInput.value = state.user.email || '';
+        setBookingStep(2);
+        renderPaymentStep();
+        startCountdown();
+      }
+
+      function showStep3Result(detail) {
+        stopBackupTimer();
+        stopCountdown();
+        state.activeBookingDetail = detail;
+
+        if (TF.isOrderOk(detail.status)) {
+          el.step3Processing.classList.add('hidden');
+          el.step3Failed.classList.add('hidden');
+          el.step3Success.classList.remove('hidden');
+
+          el.step3BookingCode.textContent = String(detail.bookingId).slice(0, 8).toUpperCase();
+          el.step3SeatsText.textContent = detail.seatCodes || `${detail.quantity} vé`;
+          el.step3TotalText.textContent = TF.formatVnd(detail.totalAmount);
+          TF.showToast('Đặt vé thành công! Vé điện tử đã sẵn sàng.', 'success');
+          loadEvents();
+          loadMyTickets();
+        } else if (TF.isOrderFail(detail.status)) {
+          el.step3Processing.classList.add('hidden');
+          el.step3Success.classList.add('hidden');
+          el.step3Failed.classList.remove('hidden');
+          el.step3FailedReason.textContent = detail.note || 'Một hoặc nhiều ghế bạn chọn vừa có người đặt trước. Vui lòng chọn ghế khác.';
+          loadEvents();
+          loadMyTickets();
+        }
+      }
+
+      function scheduleSilentBookingCheck(bookingId, attemptsLeft = 20) {
+        stopBackupTimer();
+        if (attemptsLeft <= 0) return;
+
+        state.backupStatusTimer = setTimeout(async () => {
+          if (!state.activeBookingId || state.activeBookingId !== bookingId) return;
           try {
             const res = await TF.apiRequest(`/bookings/${encodeURIComponent(bookingId)}`);
             const b = res.data;
-            state.activeBookingDetail = b;
-
-            if (b.status !== 'Pending') {
-              const level = b.status === 'Confirmed' ? 'success' : 'warn';
-              addDemoLog(
-                `GET /bookings/${bookingId.slice(0, 8)}... → ${b.status}`,
-                level,
-                `Worker=${b.processedByWorker || 'N/A'} | CorrelationId=${b.correlationId || correlationId} | Note=${b.note || '-'}`
-              );
-              updateStepperUi({
-                bookingId,
-                correlationId: b.correlationId || correlationId,
-                status: b.status,
-                note: b.note,
-                worker: b.processedByWorker,
-                isDuplicate,
-                finished: true
-              });
-              TF.showToast(
-                b.status === 'Confirmed' ? 'Đặt vé thành công! Vé QR đã sẵn sàng.' : `Đơn bị từ chối: ${b.note}`,
-                b.status === 'Confirmed' ? 'success' : 'warn'
-              );
-              await Promise.all([loadEvents(), loadMyTickets()]);
+            if (!TF.isOrderWait(b.status)) {
+              showStep3Result(b);
               return;
             }
-
-            if (attempt >= maxAttempts) {
-              addDemoLog(
-                `Hết ${maxAttempts}s polling: đơn ${bookingId.slice(0, 8)}... vẫn đang Pending (có thể BookingWorker đang tắt).`,
-                'warn',
-                `CorrelationId=${correlationId}`
-              );
-              updateStepperUi({
-                bookingId,
-                correlationId,
-                status: 'Pending',
-                note: 'Đơn đang nằm an toàn trong hàng đợi RabbitMQ. Hãy bật BookingWorker rồi bấm "Kiểm tra lại ngay".',
-                isDuplicate,
-                pollingAttempt: attempt,
-                maxAttempts,
-                finished: true
-              });
-              await loadMyTickets();
-              return;
-            }
-
-            updateStepperUi({
-              bookingId,
-              correlationId,
-              status: 'Pending',
-              note: b.note || 'Đang chờ BookingWorker xử lý từ RabbitMQ...',
-              isDuplicate,
-              pollingAttempt: attempt,
-              maxAttempts,
-              finished: false
-            });
-            state.pollTimer = setTimeout(poll, 1000);
-          } catch (err) {
-            addDemoLog(`Lỗi polling GET /bookings/${bookingId.slice(0, 8)}...: ${err.message}`, 'error');
-            updateStepperUi({
-              bookingId,
-              correlationId,
-              status: 'Pending',
-              note: `Lỗi khi kiểm tra trạng thái: ${err.message}`,
-              isDuplicate,
-              finished: true
-            });
+          } catch {
+            // Keep waiting quietly
           }
-        };
-
-        state.pollTimer = setTimeout(poll, 1000);
+          scheduleSilentBookingCheck(bookingId, attemptsLeft - 1);
+        }, 1200);
       }
 
-      async function submitBooking() {
+      async function submitOrderPayment() {
         const ev = state.activeEvent;
         if (!ev) return;
 
-        const qty = Number(el.modalQuantityInput.value);
-        if (!Number.isInteger(qty) || qty < 1) {
-          TF.showToast('Số lượng vé phải >= 1.', 'warn');
-          return;
-        }
-        if (ev.availableTickets > 0 && qty > ev.availableTickets) {
-          TF.showToast(`Chỉ còn ${ev.availableTickets} vé cho sự kiện này.`, 'warn');
+        const seats = getSelectedSeats();
+        if (!seats.length) return;
+
+        const customerName = el.checkoutNameInput.value.trim();
+        const customerEmail = el.checkoutEmailInput.value.trim();
+        if (!customerName || !customerEmail) {
+          TF.showToast('Vui lòng nhập đầy đủ họ tên và email nhận vé.', 'warn');
           return;
         }
 
-        const keyToSend = state.idempotencyKey;
-        const reqCorrelationId = TF.generateUuid().replace(/-/g, '');
-
-        el.confirmBookingBtn.disabled = true;
-        el.confirmBookingSpinner.classList.remove('hidden');
-        addDemoLog(
-          `POST /bookings (EventId=${ev.id}, UserId="${state.userId}", Qty=${qty})`,
-          'info',
-          `X-Correlation-Id=${reqCorrelationId} | Idempotency-Key=${keyToSend}`
-        );
+        el.confirmPaymentBtn.disabled = true;
+        el.confirmPaySpinner.classList.remove('hidden');
 
         try {
-          const res = await TF.apiRequest('/bookings', {
-            method: 'POST',
-            correlationId: reqCorrelationId,
-            headers: {
-              'Idempotency-Key': keyToSend
-            },
-            body: {
-              eventId: ev.id,
-              userId: state.userId,
-              quantity: qty
-            }
-          });
+          const res = await TF.submitOrderRequest({
+            eventId: ev.id,
+            userId: customerEmail,
+            customerName,
+            customerEmail,
+            seatIds: seats.map((s) => s.id),
+            couponCode: state.appliedCoupon ? state.appliedCoupon.code : null,
+            paymentMethod: state.paymentMethod
+          }, state.checkoutToken);
 
           const data = res.data;
           state.activeBookingId = data.bookingId;
-          const isDup = Boolean(data.isDuplicate);
+          state.checkoutToken = TF.generateUuid();
 
-          addDemoLog(
-            `Nhận ${res.status} Accepted: BookingId=${data.bookingId} (${isDup ? 'IDEMPOTENT REPLAY' : 'NEW'})`,
-            isDup ? 'warn' : 'success',
-            `CorrelationId=${data.correlationId || res.correlationId} | Status=${data.status}`
-          );
+          stopCountdown();
+          setBookingStep(3);
+          el.step3Processing.classList.remove('hidden');
+          el.step3Success.classList.add('hidden');
+          el.step3Failed.classList.add('hidden');
 
-          if (isDup) {
-            TF.showToast('Idempotency-Key trùng khớp — trả về đơn đã tạo trước đó!', 'info', 4000);
-          }
-
-          updateStepperUi({
-            bookingId: data.bookingId,
-            correlationId: data.correlationId || res.correlationId,
-            status: data.status || 'Pending',
-            note: data.message,
-            isDuplicate: isDup,
-            pollingAttempt: 0,
-            maxAttempts: 15,
-            finished: false
-          });
-
-          if (!el.reuseIdempotencyToggle.checked) {
-            setIdempotencyKey(TF.generateUuid());
-          }
-
-          await loadMyTickets();
-
-          if (data.status && data.status !== 'Pending') {
-            const detailRes = await TF.apiRequest(`/bookings/${encodeURIComponent(data.bookingId)}`);
-            state.activeBookingDetail = detailRes.data;
-            updateStepperUi({
-              bookingId: detailRes.data.bookingId,
-              correlationId: detailRes.data.correlationId || data.correlationId,
-              status: detailRes.data.status,
-              note: detailRes.data.note,
-              worker: detailRes.data.processedByWorker,
-              isDuplicate: isDup,
-              finished: true
-            });
+          // Check immediately or wait for live realtime push
+          const checkRes = await TF.apiRequest(`/bookings/${encodeURIComponent(data.bookingId)}`);
+          if (!TF.isOrderWait(checkRes.data.status)) {
+            showStep3Result(checkRes.data);
           } else {
-            startPollingBooking(data.bookingId, data.correlationId || res.correlationId, isDup);
+            scheduleSilentBookingCheck(data.bookingId, 20);
           }
         } catch (err) {
-          addDemoLog(`POST /bookings thất bại: ${err.message}`, 'error', `CorrelationId=${err.correlationId || reqCorrelationId}`);
-          TF.showToast(`Đặt vé thất bại: ${err.message}`, 'error');
+          TF.showToast(err.message, 'error');
+          if (err.status === 409) {
+            await loadEventSeats(ev.id);
+            setBookingStep(1);
+          }
         } finally {
-          el.confirmBookingSpinner.classList.add('hidden');
-          syncModalAvailability();
+          el.confirmPaymentBtn.disabled = false;
+          el.confirmPaySpinner.classList.add('hidden');
         }
       }
 
+      // ==============================================================
+      // AUTHENTICATION MODAL (LOGIN / REGISTER / GOOGLE)
+      // ==============================================================
+
+      function switchAuthTab(tab) {
+        const isLogin = tab === 'login';
+        el.loginForm.classList.toggle('hidden', !isLogin);
+        el.registerForm.classList.toggle('hidden', isLogin);
+        el.authTabLoginBtn.className = isLogin
+          ? 'py-2 rounded-lg bg-white text-emerald-700 shadow-sm cursor-pointer transition'
+          : 'py-2 rounded-lg text-slate-600 cursor-pointer transition';
+        el.authTabRegisterBtn.className = !isLogin
+          ? 'py-2 rounded-lg bg-white text-emerald-700 shadow-sm cursor-pointer transition'
+          : 'py-2 rounded-lg text-slate-600 cursor-pointer transition';
+      }
+
+      function openAuthModal(tab = 'login') {
+        switchAuthTab(tab);
+        el.googleQuickPanel.classList.add('hidden');
+        el.authModal.classList.remove('hidden');
+      }
+
+      function closeAuthModal() {
+        el.authModal.classList.add('hidden');
+      }
+
+      async function completeAuthSession(authData) {
+        TF.setAuthSession(authData.token, authData.user);
+        state.user = authData.user;
+        syncAuthUi();
+        closeAuthModal();
+        TF.showToast(`Chào mừng ${authData.user.fullName}!`, 'success');
+        await loadMyTickets();
+
+        if (state.resumeAfterAuth && state.activeEvent) {
+          state.resumeAfterAuth = false;
+          proceedToPaymentStep();
+        }
+      }
+
+      async function loadAuthConfig() {
+        try {
+          const res = await TF.apiRequest('/auth/config');
+          state.authConfig = res.data || { googleClientId: '', allowDevFallback: true };
+          if (state.authConfig.googleClientId) {
+            loadGoogleIdentityScript(state.authConfig.googleClientId);
+          }
+        } catch {
+          // Keep fallback config
+        }
+      }
+
+      function loadGoogleIdentityScript(clientId) {
+        if (document.getElementById('google-gsi-script')) return;
+        const script = document.createElement('script');
+        script.id = 'google-gsi-script';
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+          if (window.google?.accounts?.id) {
+            window.google.accounts.id.initialize({
+              client_id: clientId,
+              callback: async (response) => {
+                try {
+                  const res = await TF.apiRequest('/auth/google', {
+                    method: 'POST',
+                    body: { idToken: response.credential }
+                  });
+                  await completeAuthSession(res.data);
+                } catch (err) {
+                  TF.showToast(err.message, 'error');
+                }
+              }
+            });
+            el.googleGsiButtonWrap.classList.remove('hidden');
+            el.googleContinueBtn.classList.add('hidden');
+            window.google.accounts.id.renderButton(el.googleGsiButtonWrap, {
+              theme: 'outline',
+              size: 'large',
+              width: 380,
+              text: 'continue_with',
+              locale: 'vi'
+            });
+          }
+        };
+        document.head.appendChild(script);
+      }
+
+      async function loginWithGoogleFallback(email, fullName) {
+        try {
+          const res = await TF.apiRequest('/auth/google', {
+            method: 'POST',
+            body: { email, fullName }
+          });
+          await completeAuthSession(res.data);
+        } catch (err) {
+          TF.showToast(err.message, 'error');
+        }
+      }
+
+      // ==============================================================
+      // QR E-TICKET MODAL
+      // ==============================================================
+
       function openQrModal(booking) {
+        state.activeQrBooking = booking;
+        const dateParts = TF.formatEventDateParts(booking.eventDate);
+
         el.qrEventName.textContent = booking.eventName || `Sự kiện #${booking.eventId}`;
-        el.qrBookingIdText.textContent = booking.bookingId;
-        el.qrUserId.textContent = booking.userId;
-        el.qrQuantity.textContent = `${booking.quantity} vé`;
-        el.qrWorker.textContent = booking.processedByWorker || 'N/A';
-        el.qrUpdatedAt.textContent = TF.formatDateTime(booking.updatedAt || booking.createdAt);
+        el.qrBookingIdText.textContent = `MÃ VÉ: ${String(booking.bookingId).toUpperCase()}`;
+        el.qrCustomerName.textContent = booking.customerName || booking.userId || 'Khách hàng';
+        el.qrSeats.textContent = booking.seatCodes || `${booking.quantity} vé`;
+        el.qrEventDate.textContent = booking.eventDate && booking.eventDate !== '0001-01-01T00:00:00'
+          ? dateParts.full
+          : TF.formatDateTime(booking.updatedAt || booking.createdAt);
+        el.qrTotalAmount.textContent = TF.formatVnd(booking.totalAmount);
+        el.qrVenue.textContent = booking.eventVenue || 'Theo thông tin trên sự kiện';
 
         el.qrCodeContainer.innerHTML = '';
         if (typeof window.QRCode === 'function') {
@@ -1336,17 +1817,17 @@
             width: 180,
             height: 180,
             colorDark: '#0f172a',
-            colorLight: '#ffffff',
-            correctLevel: window.QRCode.CorrectLevel.M
+            colorLight: '#ffffff'
           });
-        } else {
-          el.qrCodeContainer.innerHTML = `<div class="p-4 text-xs font-mono text-slate-600">${TF.escapeHtml(booking.bookingId)}</div>`;
         }
 
         el.qrModal.classList.remove('hidden');
       }
 
-      // Event Listeners
+      // ==============================================================
+      // WIRE EVENTS
+      // ==============================================================
+
       function handleSearchChange(val) {
         state.search = val;
         el.searchInput.value = val;
@@ -1365,7 +1846,7 @@
           document.querySelectorAll('[data-nav-tab]').forEach((b) => {
             const active = b.getAttribute('data-nav-tab') === tab;
             b.classList.toggle('bg-white', active);
-            b.classList.toggle('text-indigo-700', active);
+            b.classList.toggle('text-emerald-700', active);
             b.classList.toggle('shadow-sm', active);
             b.classList.toggle('text-slate-600', !active);
           });
@@ -1374,14 +1855,14 @@
         });
       });
 
-      document.querySelectorAll('.filter-pill').forEach((pill) => {
+      document.querySelectorAll('.category-pill').forEach((pill) => {
         pill.addEventListener('click', () => {
-          state.filter = pill.getAttribute('data-filter');
-          document.querySelectorAll('.filter-pill').forEach((p) => {
-            const active = p.getAttribute('data-filter') === state.filter;
+          state.category = pill.getAttribute('data-category');
+          document.querySelectorAll('.category-pill').forEach((p) => {
+            const active = p.getAttribute('data-category') === state.category;
             p.className = active
-              ? 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-sm'
-              : 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
+              ? 'category-pill px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-emerald-600 text-white shadow-sm'
+              : 'category-pill px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
           });
           renderEvents();
         });
@@ -1392,33 +1873,30 @@
         renderEvents();
       });
 
-      el.refreshEventsBtn.addEventListener('click', () => {
-        loadEvents();
-        refreshHealth();
-      });
-      el.refreshMyTicketsBtn.addEventListener('click', () => loadMyTickets());
+      el.refreshMyTicketsBtn.addEventListener('click', loadMyTickets);
 
-      // Popovers
-      el.healthPillBtn.addEventListener('click', (e) => {
+      // Account dropdown
+      el.userMenuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        el.toolsDropdown.classList.add('hidden');
-        el.healthPopover.classList.toggle('hidden');
+        el.userDropdown.classList.toggle('hidden');
       });
-      el.recheckHealthBtn.addEventListener('click', () => refreshHealth());
-
-      el.toolsMenuBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        el.healthPopover.classList.add('hidden');
-        el.toolsDropdown.classList.toggle('hidden');
-      });
-
       document.addEventListener('click', (e) => {
-        if (!el.healthPopover.contains(e.target) && e.target !== el.healthPillBtn) {
-          el.healthPopover.classList.add('hidden');
+        if (!el.userMenuWrap.contains(e.target)) {
+          el.userDropdown.classList.add('hidden');
         }
-        if (!el.toolsDropdown.contains(e.target) && e.target !== el.toolsMenuBtn) {
-          el.toolsDropdown.classList.add('hidden');
-        }
+      });
+      el.dropdownMyTicketsBtn.addEventListener('click', () => {
+        el.userDropdown.classList.add('hidden');
+        el.myTicketsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      el.logoutBtn.addEventListener('click', () => {
+        TF.clearAuthSession();
+        state.user = null;
+        state.bookings = [];
+        el.userDropdown.classList.add('hidden');
+        syncAuthUi();
+        renderMyTickets();
+        TF.showToast('Đã đăng xuất tài khoản.', 'info');
       });
 
       // Booking Modal Controls
@@ -1426,87 +1904,122 @@
       el.bookingModal.addEventListener('click', (e) => {
         if (e.target === el.bookingModal) closeBookingModal();
       });
-
-      el.qtyMinusBtn.addEventListener('click', () => {
-        const val = Math.max(1, (Number(el.modalQuantityInput.value) || 1) - 1);
-        el.modalQuantityInput.value = String(val);
-        syncModalAvailability();
+      el.goToStep2Btn.addEventListener('click', proceedToPaymentStep);
+      el.backToStep1Btn.addEventListener('click', () => {
+        stopCountdown();
+        setBookingStep(1);
+      });
+      el.applyCouponBtn.addEventListener('click', () => applyCoupon());
+      document.querySelectorAll('.coupon-hint-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyCoupon(btn.getAttribute('data-coupon-hint')));
       });
 
-      el.qtyPlusBtn.addEventListener('click', () => {
-        const max = state.activeEvent ? Math.max(1, state.activeEvent.availableTickets) : 99;
-        const val = Math.min(max, (Number(el.modalQuantityInput.value) || 1) + 1);
-        el.modalQuantityInput.value = String(val);
-        syncModalAvailability();
-      });
-
-      el.modalQuantityInput.addEventListener('change', () => syncModalAvailability());
-      el.regenIdempotencyBtn.addEventListener('click', () => {
-        setIdempotencyKey(TF.generateUuid());
-        TF.showToast('Đã tạo Idempotency-Key mới.', 'info', 2000);
-      });
-      el.copyIdempotencyBtn.addEventListener('click', () => {
-        TF.copyToClipboard(state.idempotencyKey, 'Idempotency-Key');
-      });
-      el.confirmBookingBtn.addEventListener('click', submitBooking);
-
-      el.modalRecheckBtn.addEventListener('click', async () => {
-        if (!state.activeBookingId) return;
-        try {
-          const res = await TF.apiRequest(`/bookings/${encodeURIComponent(state.activeBookingId)}`);
-          const b = res.data;
-          state.activeBookingDetail = b;
-          updateStepperUi({
-            bookingId: b.bookingId,
-            correlationId: b.correlationId,
-            status: b.status,
-            note: b.note,
-            worker: b.processedByWorker,
-            finished: true
+      document.querySelectorAll('.payment-method-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const input = card.querySelector('input[type="radio"]');
+          if (!input) return;
+          input.checked = true;
+          state.paymentMethod = input.value;
+          document.querySelectorAll('.payment-method-card').forEach((c) => {
+            const selected = c === card;
+            c.className = selected
+              ? 'payment-method-card flex items-center gap-3 p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 cursor-pointer transition'
+              : 'payment-method-card flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 cursor-pointer transition';
           });
-          addDemoLog(`Kiểm tra thủ công GET /bookings/${b.bookingId.slice(0, 8)}... → ${b.status}`, b.status === 'Confirmed' ? 'success' : 'info');
-          if (b.status !== 'Pending') {
-            await Promise.all([loadEvents(), loadMyTickets()]);
-          }
+          renderPaymentStep();
+        });
+      });
+
+      el.confirmPaymentBtn.addEventListener('click', submitOrderPayment);
+
+      el.step3ViewTicketBtn.addEventListener('click', () => {
+        const detail = state.activeBookingDetail;
+        closeBookingModal();
+        if (detail) openQrModal(detail);
+      });
+      el.step3CloseBtn.addEventListener('click', closeBookingModal);
+      el.step3FailCloseBtn.addEventListener('click', closeBookingModal);
+      el.step3RetrySeatsBtn.addEventListener('click', async () => {
+        if (!state.activeEvent) return;
+        setBookingStep(1);
+        await loadEventSeats(state.activeEvent.id);
+      });
+
+      // Auth Modal Controls
+      el.openAuthBtn.addEventListener('click', () => openAuthModal('login'));
+      el.closeAuthModalBtn.addEventListener('click', closeAuthModal);
+      el.authModal.addEventListener('click', (e) => {
+        if (e.target === el.authModal) closeAuthModal();
+      });
+      el.authTabLoginBtn.addEventListener('click', () => switchAuthTab('login'));
+      el.authTabRegisterBtn.addEventListener('click', () => switchAuthTab('register'));
+
+      el.fillDemoCustomerBtn.addEventListener('click', () => {
+        el.loginEmailInput.value = 'khachhang@ticketflow.vn';
+        el.loginPasswordInput.value = '123456';
+      });
+
+      el.loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await TF.apiRequest('/auth/login', {
+            method: 'POST',
+            body: {
+              email: el.loginEmailInput.value.trim(),
+              password: el.loginPasswordInput.value
+            }
+          });
+          await completeAuthSession(res.data);
         } catch (err) {
-          TF.showToast(`Lỗi kiểm tra lại: ${err.message}`, 'error');
+          TF.showToast(err.message, 'error');
         }
       });
 
-      el.modalOpenQrBtn.addEventListener('click', () => {
-        if (state.activeBookingDetail) openQrModal(state.activeBookingDetail);
+      el.registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await TF.apiRequest('/auth/register', {
+            method: 'POST',
+            body: {
+              fullName: el.regNameInput.value.trim(),
+              email: el.regEmailInput.value.trim(),
+              password: el.regPasswordInput.value
+            }
+          });
+          await completeAuthSession(res.data);
+        } catch (err) {
+          TF.showToast(err.message, 'error');
+        }
       });
 
-      // User Modal Controls
-      function openUserModal() {
-        el.switchUserInput.value = state.userId;
-        el.userModal.classList.remove('hidden');
-        setTimeout(() => el.switchUserInput.focus(), 50);
-      }
+      el.googleContinueBtn.addEventListener('click', () => {
+        if (state.authConfig.googleClientId && window.google?.accounts?.id) {
+          window.google.accounts.id.prompt();
+          return;
+        }
+        if (state.authConfig.allowDevFallback) {
+          el.googleQuickPanel.classList.toggle('hidden');
+        } else {
+          TF.showToast('Đăng nhập Google hiện chưa được kích hoạt.', 'warn');
+        }
+      });
 
-      function closeUserModal() {
-        el.userModal.classList.add('hidden');
-      }
-
-      el.openUserModalBtn.addEventListener('click', openUserModal);
-      el.switchUserQuickBtn.addEventListener('click', openUserModal);
-      el.closeUserModalBtn.addEventListener('click', closeUserModal);
-      el.cancelUserModalBtn.addEventListener('click', closeUserModal);
-      document.querySelectorAll('.quick-user-btn').forEach((btn) => {
+      document.querySelectorAll('.google-preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          el.switchUserInput.value = btn.getAttribute('data-quick-user');
+          loginWithGoogleFallback(
+            btn.getAttribute('data-google-email'),
+            btn.getAttribute('data-google-name')
+          );
         });
       });
-      el.switchUserForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const nextUser = el.switchUserInput.value.trim();
-        if (!nextUser) return;
-        state.userId = TF.setCurrentUserId(nextUser);
-        syncUserUi();
-        closeUserModal();
-        TF.showToast(`Đã chuyển sang tài khoản ${state.userId}`, 'success');
-        addDemoLog(`Đổi User ID hiện tại → "${state.userId}".`);
-        await loadMyTickets();
+
+      el.googleFallbackSubmitBtn.addEventListener('click', () => {
+        const email = el.googleFallbackEmailInput.value.trim();
+        if (!email || !email.includes('@')) {
+          TF.showToast('Vui lòng nhập địa chỉ Gmail hợp lệ.', 'warn');
+          return;
+        }
+        loginWithGoogleFallback(email, email.split('@')[0]);
       });
 
       // QR Modal Controls
@@ -1515,42 +2028,58 @@
         if (e.target === el.qrModal) el.qrModal.classList.add('hidden');
       });
       el.printTicketBtn.addEventListener('click', () => window.print());
-      el.downloadQrBtn.addEventListener('click', () => {
-        const canvas = el.qrCodeContainer.querySelector('canvas');
-        const img = el.qrCodeContainer.querySelector('img');
-        const dataUrl = canvas ? canvas.toDataURL('image/png') : img ? img.src : null;
-        if (!dataUrl) {
-          TF.showToast('Không tìm thấy hình QR để tải.', 'warn');
-          return;
+      el.downloadTicketBtn.addEventListener('click', () => {
+        if (state.activeQrBooking) {
+          TF.downloadTicketImage(state.activeQrBooking, el.qrCodeContainer);
         }
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = `ticket-${el.qrBookingIdText.textContent.slice(0, 8)}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
       });
 
-      // Demo Log Drawer
-      el.demoDrawerToggleBtn.addEventListener('click', () => {
-        el.demoLogDrawer.classList.toggle('hidden');
-      });
-      el.closeDemoDrawerBtn.addEventListener('click', () => {
-        el.demoLogDrawer.classList.add('hidden');
-      });
-      el.clearDemoLogsBtn.addEventListener('click', () => {
-        state.logs = [];
-        el.demoLogCountBadge.textContent = '0';
-        el.demoLogsList.innerHTML = '<li class="text-slate-500">Đã xóa nhật ký.</li>';
+      // Realtime live updates subscription
+      TF.connectLiveUpdates({
+        onBookingUpdated: async (payload) => {
+          if (!payload) return;
+          if (state.activeBookingId && String(payload.bookingId).toLowerCase() === String(state.activeBookingId).toLowerCase()) {
+            try {
+              const res = await TF.apiRequest(`/bookings/${encodeURIComponent(payload.bookingId)}`);
+              if (!TF.isOrderWait(res.data.status)) {
+                showStep3Result(res.data);
+              }
+            } catch {
+              // Ignore transient fetch error
+            }
+          }
+          if (state.activeEvent && Number(payload.eventId) === state.activeEvent.id) {
+            loadEventSeats(state.activeEvent.id);
+          }
+          loadMyTickets();
+        },
+        onEventSeatsUpdated: (payload) => {
+          if (!payload) return;
+          const ev = state.events.find((e) => e.id === Number(payload.eventId));
+          if (ev && typeof payload.availableTickets === 'number') {
+            ev.availableTickets = payload.availableTickets;
+            renderEvents();
+          }
+          if (state.activeEvent && Number(payload.eventId) === state.activeEvent.id) {
+            loadEventSeats(state.activeEvent.id);
+          }
+        }
       });
 
       // Init
       (async function init() {
-        syncUserUi();
-        addDemoLog('Khởi động TicketFlow Customer Portal...');
-        await Promise.all([refreshHealth(), loadEvents(), loadMyTickets()]);
-        addDemoLog('Tải dữ liệu ban đầu hoàn tất.', 'success');
-        setInterval(refreshHealth, 15000);
+        if (TF.getAuthToken()) {
+          try {
+            const meRes = await TF.apiRequest('/auth/me');
+            state.user = meRes.data;
+            TF.setAuthSession(TF.getAuthToken(), state.user);
+          } catch {
+            TF.clearAuthSession();
+            state.user = null;
+          }
+        }
+        syncAuthUi();
+        await Promise.all([loadAuthConfig(), loadEvents(), loadMyTickets()]);
       })();
     })();
   </script>

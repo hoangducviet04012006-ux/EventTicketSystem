@@ -190,3 +190,4 @@ sequenceDiagram
 | **Retry with Backoff** | `BookingWorker` đọc/tăng header `x-retry-count` (`1s`, `2s`, `3s`) | Tự phục hồi khi gặp lỗi tạm thời (DB khởi động chậm, network blip) mà không làm mất message. |
 | **Dead-Letter Exchange & Queue (DLX/DLQ)** | `RabbitMqTopology` (`booking-dlx` -> `booking-requests.dlq`) + `BasicNack(requeue: false)` | Cách ly poison messages (JSON lỗi hoặc vượt quá `MaxRetryCount`) khỏi hàng đợi chính, tránh kẹt consumer. |
 | **Real Dependency Health Check** | `GET /health` (`CanConnectAsync` + `IRabbitMqPublisher.CheckHealthAsync`) | Giám sát tình trạng thực tế của PostgreSQL 16 và RabbitMQ 3, hiển thị realtime trên Navbar & Admin Portal. |
+

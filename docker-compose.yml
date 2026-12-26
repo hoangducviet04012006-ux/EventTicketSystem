@@ -1,0 +1,91 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: event-ticket-postgres
+    environment:
+      POSTGRES_DB: ticketdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ticketdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: event-ticket-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  ticketapi:
+    build:
+      context: .
+      dockerfile: src/TicketApi/Dockerfile
+    container_name: event-ticket-api
+    ports:
+      - "5258:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=ticketdb;Username=postgres;Password=password123
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: guest
+      RabbitMq__Password: guest
+      RabbitMq__QueueName: booking-requests
+      RabbitMq__DeadLetterExchange: booking-dlx
+      RabbitMq__DeadLetterQueue: booking-requests.dlq
+      RabbitMq__StatusExchange: booking-status-exchange
+      RabbitMq__MaxRetryCount: 3
+      Jwt__Secret: TicketFlow-Super-Secret-Signing-Key-2026-Vietnam-Events!
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Google__AllowDevFallback: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  bookingworker:
+    build:
+      context: .
+      dockerfile: src/BookingWorker/Dockerfile
+    container_name: event-ticket-worker
+    environment:
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=ticketdb;Username=postgres;Password=password123
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: guest
+      RabbitMq__Password: guest
+      RabbitMq__QueueName: booking-requests
+      RabbitMq__DeadLetterExchange: booking-dlx
+      RabbitMq__DeadLetterQueue: booking-requests.dlq
+      RabbitMq__StatusExchange: booking-status-exchange
+      RabbitMq__MaxRetryCount: 3
+      Worker__InstanceName: Worker-Docker-1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+

@@ -175,3 +175,4 @@ if ($sumCheck -ne $TotalTickets) {
 
 Write-Host "[PASS] Khong co Overbooking! Confirmed ($confirmedCount) + AvailableTickets ($availableAfter) == TotalTickets ($TotalTickets)." -ForegroundColor Green
 exit 0
+

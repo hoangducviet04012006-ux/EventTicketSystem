@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="bg5" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="50%" stop-color="#312e81"/>
+      <stop offset="100%" stop-color="#db2777"/>
+    </linearGradient>
+    <radialGradient id="prism" cx="55%" cy="48%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.6"/>
+      <stop offset="50%" stop-color="#c084fc" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#f472b6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg5)"/>
+  <circle cx="480" cy="215" r="210" fill="url(#prism)"/>
+  <g stroke-width="2.5">
+    <polygon points="480,75 615,215 480,355 345,215" stroke="#67e8f9" stroke-opacity="0.65" fill="#38bdf8" fill-opacity="0.08"/>
+    <polygon points="520,105 635,220 520,335 405,220" stroke="#f0abfc" stroke-opacity="0.65" fill="#e879f9" fill-opacity="0.08"/>
+    <circle cx="480" cy="215" r="56" stroke="#fde047" stroke-opacity="0.7" fill="#fde047" fill-opacity="0.12"/>
+  </g>
+  <g stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5">
+    <line x1="0" y1="215" x2="345" y2="215"/>
+    <line x1="615" y1="215" x2="800" y2="140"/>
+    <line x1="615" y1="215" x2="800" y2="290"/>
+  </g>
+</svg>
+

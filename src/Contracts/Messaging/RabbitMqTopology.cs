@@ -49,5 +49,21 @@ public static class RabbitMqTopology
             autoDelete: false,
             arguments: mainQueueArguments,
             cancellationToken: cancellationToken);
+
+        await DeclareStatusExchangeAsync(channel, options, cancellationToken);
+    }
+
+    public static async Task DeclareStatusExchangeAsync(
+        IChannel channel,
+        RabbitMqOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        await channel.ExchangeDeclareAsync(
+            exchange: options.StatusExchange,
+            type: ExchangeType.Fanout,
+            durable: true,
+            autoDelete: false,
+            arguments: null,
+            cancellationToken: cancellationToken);
     }
 }

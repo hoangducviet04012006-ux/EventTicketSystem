@@ -26,3 +26,4 @@ echo Da khoi dong 2 Worker: Worker-1 va Worker-2!
 echo - Chay .\test-concurrency.ps1 de gui 15 don dong thoi va xem Worker chia tai.
 echo - Mo http://localhost:5258/admin.html de xem cot "Worker xu ly" va bieu do phan tai.
 echo.
+
