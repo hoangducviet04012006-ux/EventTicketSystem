@@ -1,96 +1,120 @@
-# Đề tài 03 — Hệ thống đặt vé sự kiện phân tán (Tuần 6)
+# Đề tài 03 — Hệ thống đặt vé sự kiện phân tán (`EventTicketSystem`)
 
-Mã nguồn hoàn thiện đến hết phạm vi **Tuần 6** (chuẩn bị báo cáo tiến độ **Tuần 7**) cho môn **Phát triển ứng dụng phân tán**.
+Hệ thống đặt vé sự kiện bất đồng bộ hoàn chỉnh xây dựng trên **`.NET 10`**, **`ASP.NET Core Minimal API`**, **`EF Core + PostgreSQL 16`**, và **`RabbitMQ 3` (`RabbitMQ.Client 7.x`)**, áp dụng đầy đủ các pattern phân tán thực tế và giao diện Web SaaS chuyên nghiệp.
 
-## 1. Kiến trúc hệ thống
+> 📖 **Tài liệu kiến trúc chi tiết (C4 Model & 4 Sequence Diagrams):** Xem tại [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-```text
-Client (Swagger / requests.http)
-   │
-   ▼  POST /bookings (202 Accepted, Status = Pending)
-TicketApi (ASP.NET Core Minimal API, .NET 10)
-   ├──► PostgreSQL 16 (lưu Booking với trạng thái Pending)
-   └──► RabbitMQ (queue: booking-requests, durable: true, persistent)
-             │
-             ▼  Manual Ack/Nack (autoAck: false)
-        BookingWorker (.NET 10 Worker Service)
-             │
-             ▼  DB Transaction + Atomic UPDATE
-        PostgreSQL 16 (trừ AvailableTickets, cập nhật Confirmed / Rejected)
-```
+---
+
+## 1. Kiến trúc & Các Pattern Phân tán đã tích hợp
+
+- **Correlation ID xuyên service (`X-Correlation-Id`):** `CorrelationIdMiddleware` tạo/tiếp nhận `X-Correlation-Id`, gắn vào response header, mở `ILogger.BeginScope`, truyền qua AMQP `BasicProperties.CorrelationId` tới `BookingWorker`.
+- **RabbitMQ Retry Backoff + Dead-Letter Queue (DLQ):**
+  - Queue chính `booking-requests` gắn `x-dead-letter-exchange: booking-dlx` trỏ về `booking-requests.dlq`.
+  - Lỗi JSON/payload hỏng -> `BasicNack(requeue: false)` đẩy thẳng vào DLQ.
+  - Lỗi hệ thống tạm thời -> thử lại tối đa `MaxRetryCount = 3` với backoff `1s`, `2s`, `3s` qua header `x-retry-count`; vượt ngưỡng sẽ đẩy vào `booking-requests.dlq`.
+- **Distributed Idempotency (`Idempotency-Key`):** Cột `IdempotencyKey` (unique filtered index) trên bảng `Bookings` chống tạo trùng đơn và chống trừ vé hai lần khi client retry.
+- **Chống Overbooking tuyệt đối:** `BookingWorker` dùng Transaction + khóa dòng `SELECT ... FOR UPDATE` + câu lệnh SQL nguyên tử `UPDATE "Events" SET "AvailableTickets" = "AvailableTickets" - @qty WHERE "Id" = @eventId AND "AvailableTickets" >= @qty` kèm DB Check Constraint `AvailableTickets >= 0`.
+- **Competing Consumers (`ProcessedByWorker`):** Hỗ trợ chạy nhiều `BookingWorker` song song (`run-multi-worker.bat`), lưu định danh Worker xử lý từng đơn để theo dõi trên Admin Dashboard.
 
 ### Cấu trúc thư mục
-- `EventTicketSystem.sln`: Solution .NET 10 chứa 3 project.
-- `src/Contracts`: Thư viện dùng chung (`Models.cs`, `TicketDbContext.cs`, `BookingStatus`, DTOs, `RabbitMqOptions`).
-- `src/TicketApi`: ASP.NET Core Minimal API, Swagger/OpenAPI, tự động tạo bảng (`EnsureCreated`) + seed 3 sự kiện mẫu và publish message lên RabbitMQ.
-- `src/BookingWorker`: Worker Service tiêu thụ message từ queue `booking-requests`, kiểm tra idempotency, trừ vé nguyên tử trong DB transaction, cập nhật `Confirmed` / `Rejected` và dùng manual `BasicAck` / `BasicNack`.
-- `docker-compose.dev.yml`: Khởi chạy hạ tầng `postgres:16` và `rabbitmq:3-management`.
-- `requests.http`: Bộ request mẫu test đầy đủ 5 API và các kịch bản biên.
 
-## 2. Danh sách Port & Thông tin kết nối
+- `EventTicketSystem.sln`: Solution `.NET 10` gồm 3 project.
+- `src/Contracts`: Domain models (`EventItem`, `Booking`), `TicketDbContext`, DTOs, `RabbitMqOptions`, `WorkerOptions`, `RabbitMqTopology`.
+- `src/TicketApi`: ASP.NET Core Minimal API, `CorrelationIdMiddleware`, `RabbitMqPublisher`, Swagger UI và giao diện tĩnh trong `wwwroot/` (`index.html`, `admin.html`, `js/common.js`).
+- `src/BookingWorker`: Worker Service tiêu thụ `booking-requests` với manual Ack/Nack, retry backoff, DLQ và worker identity.
+- `docs/ARCHITECTURE.md`: Sơ đồ C4 Container và 4 Sequence Diagrams (Mermaid).
+- `test-concurrency.ps1`: Script kiểm thử bắn đồng thời 15 request vào sự kiện 3 vé để kiểm chứng không overbooking.
+- `run.bat` & `run-multi-worker.bat`: Script khởi chạy nhanh hệ thống và chế độ đa Worker.
 
-| Thành phần | Port | Ghi chú |
+---
+
+## 2. Danh sách Port & Địa chỉ truy cập
+
+| Thành phần | Port / URL | Ghi chú |
 |---|---|---|
-| PostgreSQL 16 | `5432` | DB: `ticketdb`, User: `postgres`, Pass: `password123` |
-| RabbitMQ AMQP | `5672` | User: `guest`, Pass: `guest`, Queue: `booking-requests` |
-| RabbitMQ Management UI | `15672` | http://localhost:15672 (`guest` / `guest`) |
-| TicketApi (HTTP) | `5258` | Swagger UI: http://localhost:5258/swagger |
-| TicketApi (HTTPS) | `7135` | Profile `https` trong `launchSettings.json` |
+| **Customer Portal (TicketFlow)** | http://localhost:5258 | Đặt vé, Idempotency test, Vé điện tử QR, Demo Logs |
+| **Admin Portal (SaaS Dashboard)** | http://localhost:5258/admin.html | KPI, Chart.js, CRUD sự kiện (`+5 vé`), Đơn đặt vé, Export CSV, Health |
+| **Swagger / OpenAPI UI** | http://localhost:5258/swagger | Tài liệu & kiểm thử API trực tiếp |
+| **Health Check Endpoint** | http://localhost:5258/health | Kiểm tra kết nối thực tới PostgreSQL & RabbitMQ |
+| **PostgreSQL 16** | `5432` | DB: `ticketdb`, User: `postgres`, Pass: `password123` |
+| **RabbitMQ AMQP** | `5672` | Queue: `booking-requests`, DLX: `booking-dlx`, DLQ: `booking-requests.dlq` |
+| **RabbitMQ Management UI** | http://localhost:15672 | Tài khoản: `guest` / `guest` |
 
-> Toàn bộ connection string và cấu hình RabbitMQ được đọc từ `appsettings.json` hoặc biến môi trường (ví dụ `ConnectionStrings__DefaultConnection`, `RabbitMq__HostName`, `RabbitMq__QueueName`), không hardcode trong code C#.
+> Toàn bộ connection string, thông số RabbitMQ (`QueueName`, `DeadLetterExchange`, `DeadLetterQueue`, `MaxRetryCount`) và `Worker:InstanceName` được cấu hình qua `appsettings.json` hoặc biến môi trường, không hardcode trong mã nguồn.
 
-## 3. Hướng dẫn chạy từng bước
+---
 
-Đứng tại thư mục `EventTicketSystem`:
+## 3. Lưu ý QUAN TRỌNG: Làm mới DB & RabbitMQ khi nâng cấp từ volume cũ
 
-### Bước 1: Khởi động PostgreSQL và RabbitMQ bằng Docker Compose
+Do bản nâng cấp bổ sung thêm các cột mới trong bảng `Bookings` (`IdempotencyKey`, `CorrelationId`, `ProcessedByWorker`) và khai báo tham số Dead-Letter Exchange (`x-dead-letter-exchange`) trên queue `booking-requests`, nếu trước đó bạn đã chạy phiên bản cũ và còn lưu Docker volume cũ, hãy làm mới volume trước khi khởi động:
+
 ```powershell
+docker compose -f docker-compose.dev.yml down -v
+docker compose -f docker-compose.dev.yml up -d
+```
+
+---
+
+## 4. Hướng dẫn khởi chạy & kiểm thử
+
+### Cách 1: Chạy nhanh một chạm (Windows)
+
+Đứng tại thư mục `EventTicketSystem` (đảm bảo đã mở Docker Desktop):
+
+```bat
+run.bat
+```
+
+File `run.bat` sẽ tự động bật Docker Compose (`postgres:16`, `rabbitmq:3-management`), build solution, mở cửa sổ `TicketApi` (`:5258`), mở `BookingWorker`, và mở trình duyệt tới `http://localhost:5258`.
+
+### Cách 2: Chạy thủ công từng bước
+
+```powershell
+# 1. Khởi động hạ tầng (nếu cần reset volume cũ, dùng down -v trước)
 docker compose -f docker-compose.dev.yml up -d
 docker compose -f docker-compose.dev.yml ps
-```
-Đợi cả 2 container `event-ticket-postgres` và `event-ticket-rabbitmq` chuyển sang trạng thái `healthy`.
 
-### Bước 2: Chạy `TicketApi`
-Mở Terminal 1:
-```powershell
+# 2. Terminal 1: Chạy TicketApi
 dotnet run --project src/TicketApi
-```
-Khi khởi động thành công:
-- `TicketApi` tự động tạo 2 bảng `"Events"` và `"Bookings"` (nếu chưa có) và seed 3 sự kiện mẫu:
-  - Sự kiện `1`: `AvailableTickets = 10` (test đặt thành công)
-  - Sự kiện `2`: `AvailableTickets = 5` (test đặt vượt số lượng vé)
-  - Sự kiện `3`: `AvailableTickets = 0` (test trường hợp hết vé)
-- Mở Swagger UI tại: `http://localhost:5258/swagger`
-- Mở RabbitMQ Management UI tại: `http://localhost:15672` (`guest` / `guest`)
 
-### Bước 3: Chạy `BookingWorker`
-Mở Terminal 2:
-```powershell
+# 3. Terminal 2: Chạy BookingWorker
 dotnet run --project src/BookingWorker
 ```
-Terminal sẽ hiển thị log kết nối tới RabbitMQ thành công và bắt đầu lắng nghe queue `booking-requests`.
 
-## 4. Kiểm thử 5 API
+### Cách 3: Demo Competing Consumers (2+ Worker song song)
 
-Bạn có thể test trực tiếp bằng **Swagger UI** (`http://localhost:5258/swagger`) hoặc file **`requests.http`** (VS Code REST Client / Visual Studio / Rider):
-1. `GET /events` — Xem danh sách sự kiện và số vé còn lại.
-2. `GET /events/{id}` — Xem chi tiết 1 sự kiện (`404` nếu không tồn tại).
-3. `POST /bookings` — Tạo đơn đặt vé (`202 Accepted` kèm `{ bookingId, status: "Pending", message }`).
-4. `GET /bookings/{id}` — Tra cứu trạng thái đơn (`Pending` -> `Confirmed` hoặc `Rejected`).
-5. `GET /users/{userId}/bookings` — Xem danh sách lịch sử đặt vé của người dùng (kèm tên sự kiện).
+```bat
+run-multi-worker.bat
+```
 
-## 5. Kịch bản demo dừng / bật lại Worker (kiểm chứng hàng đợi RabbitMQ)
+Mở đồng thời `Worker-1` và `Worker-2` cùng tiêu thụ queue `booking-requests`. Quan sát cột **Worker xử lý (`ProcessedByWorker`)** và biểu đồ phân tải tại `http://localhost:5258/admin.html`.
 
-1. Đảm bảo `postgres`, `rabbitmq` và `TicketApi` đang chạy, sau đó **dừng `BookingWorker`** bằng `Ctrl + C` ở Terminal 2.
-2. Gửi request `POST /bookings` (ví dụ `eventId = 1`, `userId = "demo-user"`, `quantity = 2`).
-   - API vẫn phản hồi nhanh `202 Accepted` với `status = "Pending"`.
-3. Gọi `GET /bookings/{bookingId}` -> Trạng thái vẫn là `Pending` vì chưa có Worker xử lý.
-4. Mở **RabbitMQ Management UI** (`http://localhost:15672`) -> tab **Queues and Streams** -> chọn queue `booking-requests`:
-   - Quan sát thấy **Ready = 1** (message JSON đang nằm chờ an toàn trong hàng đợi bền vững `durable: true`).
-5. **Khởi động lại `BookingWorker`**:
-   ```powershell
-   dotnet run --project src/BookingWorker
-   ```
-6. Quan sát Terminal 2: Worker tự động nhận message đang chờ, mở transaction trừ vé nguyên tử trên PostgreSQL, cập nhật đơn sang `Confirmed` và gửi `BasicAck`.
-7. Kiểm tra lại trên RabbitMQ UI (`Ready = 0`), gọi `GET /bookings/{bookingId}` (thấy `status: "Confirmed"`, `note: "Đặt vé thành công"`) và `GET /events/1` (thấy `availableTickets` đã giảm đi 2).
+### Kiểm thử đồng thời chống Overbooking (`test-concurrency.ps1`)
 
+```powershell
+.\test-concurrency.ps1
+```
+
+Script sẽ:
+1. Kiểm tra `GET /health` trước khi chạy.
+2. Tạo 1 sự kiện test có `TotalTickets = 3`.
+3. Bắn đồng thời **15 request `POST /bookings`** (mỗi request 1 vé).
+4. Chờ 4 giây và in bảng tổng kết khẳng định đúng **3 `Confirmed`**, **12 `Rejected`**, `AvailableTickets = 0` (không bao giờ `< 0` và `Confirmed + AvailableTickets == TotalTickets`).
+
+---
+
+## 5. Danh sách API chính
+
+- **Sự kiện:**
+  - `GET /events` — Danh sách sự kiện và số vé còn lại.
+  - `GET /events/{id}` — Chi tiết một sự kiện.
+  - `POST /events` — Tạo sự kiện mới (`201 Created`).
+  - `PUT /events/{id}` — Cập nhật thông tin hoặc cộng/điều chỉnh số vé (`AddTickets`, `TotalTickets`, `AvailableTickets`).
+- **Đặt vé:**
+  - `POST /bookings` — Tiếp nhận đơn đặt vé (hỗ trợ `Idempotency-Key` & `X-Correlation-Id`), lưu `Pending`, gửi RabbitMQ, trả `202 Accepted`.
+  - `GET /bookings?status=Pending|Confirmed|Rejected` — Toàn bộ đơn đặt vé (mới nhất trước, kèm `EventName`, `ProcessedByWorker`, `CorrelationId`).
+  - `GET /bookings/{id}` — Chi tiết & trạng thái một đơn đặt vé.
+  - `GET /users/{userId}/bookings` — Lịch sử đặt vé của người dùng.
+- **Giám sát:**
+  - `GET /health` — Kiểm tra kết nối thực tế tới PostgreSQL và RabbitMQ (`200 Healthy` / `503 Unhealthy`).
